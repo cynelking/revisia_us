@@ -73,3 +73,10 @@ La politique commerciale est décrite dans `docs/ALPHAPAY-INTEGRATION.md` : Grat
 2. La console est sur `/admin` (aperçu chiffré, utilisateurs avec changement d'offre, tickets). Elle passe uniquement par des fonctions SQL qui vérifient `is_admin`.
 3. Validation par e-mail : Supabase > Authentication > Sign In / Providers > Email > désactiver « Confirm email ».
 4. Sous 850 px, une barre d'onglets façon application s'affiche ; la PWA propose son installation (Android/Chrome) ou une aide (iPhone).
+
+
+## 2.1 : révision, professeur lié au cours, refonte mobile
+1. Supabase > SQL Editor : exécuter `supabase/v2.1.sql` (répétition espacée, historique, cache d'import).
+2. `/review` : cartes à revoir (SM-2), série de jours, objectif quotidien, progression par cours issue des quiz et tests.
+3. Onglet « Professeur IA » dans chaque cours : réponses ancrées dans le cours (mêmes règles d'accès que le professeur IA).
+4. Un fichier déjà importé n'est plus ré-analysé : le cours existant est rouvert, sans quota ni appel IA.

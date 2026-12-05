@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 
-const ITEMS = [['/', 'Cours', '▤'], ['/workspace', 'Espace', '▦'], ['/pricing', 'Offres', '✦'], ['/profile', 'Profil', '◉']];
+const ITEMS = [['/', 'Cours', '▤'], ['/review', 'Réviser', '◈'], ['/workspace', 'Espace', '▦'], ['/profile', 'Profil', '◉']];
 
 // Barre d’onglets façon application mobile (visible sous 850 px) + invitation à installer la PWA.
 export default function AppNav() {
@@ -16,11 +16,17 @@ export default function AppNav() {
   const [admin, setAdmin] = useState(false);
   const [install, setInstall] = useState(null);
   const [iosHint, setIosHint] = useState(false);
+  const [due, setDue] = useState(0);
 
   useEffect(() => {
     if (!uid) { setAdmin(false); return; }
     getSupabase().from('profiles').select('is_admin').eq('id', uid).maybeSingle().then(({ data }) => setAdmin(!!data?.is_admin));
   }, [uid]);
+
+  useEffect(() => {
+    if (!uid) { setDue(0); return; }
+    getSupabase().from('card_reviews').select('card_index', { count: 'exact', head: true }).lte('due', new Date().toISOString()).then(({ count }) => setDue(count || 0));
+  }, [uid, path]);
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
@@ -47,8 +53,8 @@ export default function AppNav() {
       )}
       <nav className="app-nav" aria-label="Navigation principale">
         {items.map(([href, label, icon]) => (
-          <Link key={href} href={href} className={path === href || (href !== '/' && path.startsWith(href)) ? 'active' : ''}>
-            <span aria-hidden="true">{icon}</span>{label}
+          <Link key={href} href={href} onClick={() => navigator.vibrate?.(8)} className={path === href || (href !== '/' && path.startsWith(href)) ? 'active' : ''}>
+            <span aria-hidden="true">{icon}{href === '/review' && due > 0 && <i className="nav-badge">{due > 99 ? '99+' : due}</i>}</span>{label}
           </Link>
         ))}
       </nav>

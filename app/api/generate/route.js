@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'node:crypto';
 import mammoth from 'mammoth';
 import JSZip from 'jszip';
 import { authFrom } from '@/lib/supabase';
@@ -60,6 +61,10 @@ export async function POST(request) {
       return NextResponse.json({ error: `Le fichier doit peser entre 1 octet et ${Math.round(maxBytes / 1024 / 1024)} Mo.` }, { status: 413 });
     }
 
+    // Cache d'import : même fichier déjà analysé = même cours, sans quota ni appel IA.
+    const sourceHash = createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
+    const { data: existing } = await sb.from('courses').select('id').eq('source_hash', sourceHash).limit(1).maybeSingle();
+    if (existing) return NextResponse.json({ id: existing.id, cached: true }, { status: 200 });
     const since = new Date();
     since.setDate(1);
     since.setHours(0, 0, 0, 0);
@@ -108,7 +113,7 @@ export async function POST(request) {
 
     const safeTitle = String(generated.title || file.name).slice(0, 180);
     const { data, error } = await sb.from('courses')
-      .insert({ user_id: user.id, title: safeTitle, content: generated })
+      .insert({ user_id: user.id, title: safeTitle, content: generated, source_hash: sourceHash })
       .select('id')
       .single();
     if (error) throw error;

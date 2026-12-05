@@ -20,7 +20,16 @@ export async function POST(request){
     if((count||0)>=cap)return NextResponse.json({error:`Quota IA mensuel atteint (${cap}).`},{status:429});
     const body=await request.json(); const question=String(body.question||'').trim().slice(0,5000);
     if(question.length<3)return NextResponse.json({error:'Question trop courte.'},{status:400});
-    const result=await gemini([{text:question}],PROMPT,1800);
+    let context='';
+    if(body.courseId){
+      const {data:c}=await sb.from('courses').select('title,content').eq('id',String(body.courseId)).maybeSingle();
+      if(c){
+        const qa=(c.content?.qa||[]).slice(0,15).map(x=>`Q: ${x.q}\nR: ${x.a}`).join('\n').slice(0,6000);
+        context=`COURS « ${c.title} »\n${String(c.content?.summary||'').slice(0,9000)}\n\nQUESTIONS-RÉPONSES :\n${qa}\n\n`;
+      }
+    }
+    const prompt=context?`${context}Réponds uniquement à partir de ce cours ; si l’information n’y figure pas, dis-le clairement.\nQUESTION : ${question}`:question;
+    const result=await gemini([{text:prompt}],PROMPT,1800);
     const answer=String(result.answer||'Aucune réponse générée.');
     const {error:usageError}=await sb.from('ai_usage').insert({user_id:user.id,feature:'personal_tutor',model:process.env.GEMINI_MODEL||null,input_chars:question.length,output_chars:answer.length});
     if(usageError)throw new Error('Impossible d’enregistrer votre consommation IA. Réessayez après vérification du schéma Supabase.');

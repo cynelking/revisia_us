@@ -1,0 +1,40 @@
+'use client';
+
+import { useState } from 'react';
+
+// Professeur IA lié à un cours : la question part avec l’identifiant du cours, le serveur ajoute le contexte.
+export default function CourseTutor({ courseId, token }) {
+  const [question, setQuestion] = useState('');
+  const [thread, setThread] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function ask() {
+    const q = question.trim();
+    if (q.length < 3 || busy) return;
+    setBusy(true); setError(''); setQuestion('');
+    setThread(t => [...t, { role: 'user', text: q }]);
+    try {
+      const res = await fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ question: q, courseId }) });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Le professeur IA est indisponible.');
+      setThread(t => [...t, { role: 'ai', text: json.answer }]);
+    } catch (e) { setError(e.message); }
+    setBusy(false);
+  }
+
+  return (
+    <section className="surface panel tutor">
+      <p className="muted">Pose une question : le professeur répond à partir de ce cours.</p>
+      <div className="chat">
+        {thread.map((m, i) => <p key={i} className={`bubble ${m.role}`}>{m.text}</p>)}
+        {busy && <p className="bubble ai muted">Réflexion en cours…</p>}
+      </div>
+      {error && <p className="error-text" role="alert">{error}</p>}
+      <div className="chat-input">
+        <textarea className="input" rows={2} value={question} placeholder="Ex. : explique cette notion avec un exemple" onChange={e => setQuestion(e.target.value)} />
+        <button className="btn" onClick={ask} disabled={busy || question.trim().length < 3}>Envoyer</button>
+      </div>
+    </section>
+  );
+}

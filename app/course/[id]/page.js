@@ -1,6 +1,7 @@
  'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CourseTutor from '@/components/CourseTutor';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
@@ -268,7 +269,7 @@ export default function CoursePage() {
   const content = course.content || {};
   const hasFullAccess = ['premium', 'school'].includes(plan);
   const hasQcmAccess = hasFullAccess || featureIds.includes(31);
-  const tabs = ['Résumé', 'Questions-réponses', 'Flashcards', ...(hasQcmAccess ? ['Quiz', 'Test'] : [])];
+  const tabs = ['Résumé', 'Questions-réponses', 'Flashcards', 'Professeur IA', ...(hasQcmAccess ? ['Quiz', 'Test'] : [])];
   async function exportCourse() {
     setPaymentMessage('');
     if (!session?.access_token) { setPaymentMessage('Connectez-vous pour exporter ce cours.'); return; }
@@ -309,6 +310,7 @@ export default function CoursePage() {
           : <div className="surface empty">Aucune question-réponse disponible.</div>
       )}
       {tab === 'Flashcards' && <Flashcards cards={content.flashcards || []} />}
+      {tab === 'Professeur IA' && <CourseTutor courseId={id} token={session?.access_token} />}
       {(tab === 'Quiz' || tab === 'Test') && (
         <Practice key={`${tab}-${attempt}`} course={course} mode={tab === 'Quiz' ? 'quiz' : 'test'} token={session?.access_token} onRestart={() => setAttempt(value => value + 1)} />
       )}
