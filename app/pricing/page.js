@@ -1,60 +1,79 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { FEATURES, PLAN_LABELS } from '@/lib/features';
-import { useSession } from '@/lib/useSession';
-import { getSupabase } from '@/lib/supabase';
 
-const categories = ['Toutes', ...new Set(FEATURES.map(item => item.category))];
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { FEATURES } from '@/lib/features';
+import { PLANS, PRICES, LIMITS } from '@/lib/plans';
+import { useSession } from '@/lib/useSession';
+import { useAccess } from '@/lib/useAccess';
+import PageHeader from '@/components/PageHeader';
+
+const CATEGORIES = ['Toutes', ...new Set(FEATURES.map(item => item.category))];
+
+const OFFERS = [
+  { id: 'free', price: 'Gratuit', intro: 'Pour découvrir RévisIA.', items: [`${LIMITS.imports.free} imports de cours par mois`, 'Résumé par parties et mini-questionnaires', 'Questions-réponses et flashcards', 'Révision espacée', 'Notes, devoirs, planning et minuteur'] },
+  { id: 'premium', price: `${PRICES.premium.toLocaleString('fr-FR')} FCFA`, per: '/ 30 jours', intro: 'Tout RévisIA, pour réviser sans limite d’outils.', featured: true, items: [`Jusqu’à ${LIMITS.imports.premium} imports par mois`, 'Quiz et tests', 'Professeur IA et résolution d’exercice', 'Export des cours'] },
+  { id: 'school', price: `${PRICES.school.toLocaleString('fr-FR')} FCFA`, per: '/ 30 jours', intro: 'Pour écoles, centres et organismes.', items: ['Tout Premium', 'Outils de classe (en développement)', 'Suivi collectif des apprenants (en développement)'] }
+];
+
+// Offres : trois formules et le détail des fonctionnalités (ancienne page « Fonctionnalités », fusionnée).
 export default function PricingPage() {
   const session = useSession();
-  const [plan, setPlan] = useState('free');
-  const [entitlements, setEntitlements] = useState([]);
+  const { plan } = useAccess();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Toutes');
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
-  useEffect(() => {
-    if (!session?.user?.id) return;
-    let active = true;
-    Promise.all([
-      getSupabase().from('profiles').select('plan,subscription_status,subscription_ends_at').eq('id', session.user.id).maybeSingle(),
-      getSupabase().from('feature_entitlements').select('feature_id').eq('user_id', session.user.id).eq('active', true)
-    ]).then(([profileResult, entitlementResult]) => {
-      if (!active) return;
-      const p = profileResult.data;
-      const valid = p?.subscription_status === 'active' && (!p.subscription_ends_at || new Date(p.subscription_ends_at) > new Date());
-      setPlan(valid ? (p.plan || 'free') : 'free');
-      setEntitlements((entitlementResult.data || []).map(row => row.feature_id));
-    });
-    return () => { active = false; };
-  }, [session?.user?.id]);
-  const filtered = useMemo(() => FEATURES.filter(feature => (category === 'Toutes' || feature.category === category) && `${feature.name} ${feature.description}`.toLowerCase().includes(search.toLowerCase())), [category, search]);
-  async function checkout(payload, key) {
-    if (!session?.access_token) { setMessage('Connectez-vous avant de lancer un paiement.'); return; }
-    setBusy(key); setMessage('Création sécurisée de la session AlphaPay…');
+
+  const visible = useMemo(() => FEATURES.filter(f => (category === 'Toutes' || f.category === category) && `${f.name} ${f.description}`.toLowerCase().includes(search.toLowerCase())), [category, search]);
+
+  async function checkout(target) {
+    if (!session?.access_token) { setMessage('Connectez-vous avant de payer.'); return; }
+    setBusy(target); setMessage('Création de la session de paiement…');
     try {
-      const response = await fetch('/api/payments/create', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(payload) });
+      const response = await fetch('/api/payments/create', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ kind: 'subscription', plan: target }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Paiement indisponible.');
       window.location.assign(data.checkoutUrl);
     } catch (error) { setMessage(error.message); setBusy(''); }
   }
-  const subscribed = ['premium', 'school'].includes(plan);
-  return <main className="shell"><header className="topbar"><Link href="/" className="back-link">← Tableau de bord</Link><span className="brand"><span className="brand-mark">R</span> RévisIA</span></header>
-    <section className="page-hero"><div className="eyebrow">Offres et fonctionnalités</div><h1>Choisissez votre niveau d’accès.</h1><p>Le plan Gratuit inclut 2 imports de cours. Les exports coûtent 200 FCFA chacun. Vous pouvez aussi activer une fonctionnalité à l’unité pour 200 FCFA.</p></section>
-    <div className="pricing-grid">
-      <article className="pricing-card surface"><div className="eyebrow">Gratuit</div><h2>0 FCFA</h2><p>Pour découvrir RévisIA.</p><ul><li>2 imports de cours par mois</li><li>Résumé et consultation des cours</li><li>Pas de QCM</li><li>Export de cours : 200 FCFA par export</li><li>Activation individuelle : 200 FCFA par fonctionnalité</li></ul><span className="plan-tag">{plan === 'free' ? 'Votre formule actuelle' : 'Disponible'}</span></article>
-      <article className="pricing-card surface featured"><div className="eyebrow">Premium</div><h2>1 000 FCFA <small>/ mois</small></h2><p>Tout RévisIA activé pendant 30 jours.</p><ul><li>Accès à toutes les 70 fonctionnalités</li><li>Imports et exports sans paiement à l’unité</li><li>QCM, examens et professeur IA</li><li>Outils avancés de révision et productivité</li></ul><button className="btn full" disabled={busy === 'premium' || plan === 'premium'} onClick={() => checkout({ kind: 'subscription', plan: 'premium' }, 'premium')}>{plan === 'premium' ? 'Formule actuelle' : busy === 'premium' ? 'Préparation…' : 'Payer 1 000 FCFA'}</button></article>
-      <article className="pricing-card surface"><div className="eyebrow">Établissement</div><h2>3 500 FCFA <small>/ mois</small></h2><p>Pour écoles, centres et organismes.</p><ul><li>Toutes les fonctionnalités Premium</li><li>Fonctionnalités établissement et classe</li><li>Gestion collective des apprenants</li><li>Accès pendant 30 jours</li></ul><button className="btn full" disabled={busy === 'school' || plan === 'school'} onClick={() => checkout({ kind: 'subscription', plan: 'school' }, 'school')}>{plan === 'school' ? 'Formule actuelle' : busy === 'school' ? 'Préparation…' : 'Payer 3 500 FCFA'}</button></article>
-    </div>
-    {message && <p className="notice" role="status">{message}</p>}
-    <section className="panel surface feature-shop"><div className="settings-section-title"><div className="eyebrow">Paiement à la carte</div><h2>Activez uniquement les fonctionnalités souhaitées</h2><p className="muted">Chaque fonctionnalité coûte 200 FCFA, avec activation après confirmation du paiement AlphaPay. Un abonnement Premium ou Établissement donne accès à tout.</p></div>
-      {subscribed ? <p className="notice success">Votre abonnement {PLAN_LABELS[plan]} vous donne déjà accès à toutes les fonctionnalités.</p> : <>
-        <div className="feature-filters"><input className="input" placeholder="Rechercher une fonctionnalité…" value={search} onChange={e => setSearch(e.target.value)} /><select className="input" value={category} onChange={e => setCategory(e.target.value)}>{categories.map(item => <option key={item}>{item}</option>)}</select></div>
-        <div className="feature-shop-list">{filtered.map(feature => { const owned = entitlements.includes(feature.id); return <div className="feature-shop-row" key={feature.id}><div><strong>{feature.name}</strong><small>{feature.category} · {feature.description}</small></div>{owned ? <span className="plan-tag">Activée</span> : <button className="btn small" disabled={busy === `feature-${feature.id}`} onClick={() => checkout({ kind: 'feature', featureId: feature.id }, `feature-${feature.id}`)}>{busy === `feature-${feature.id}` ? '…' : 'Activer · 200 F'}</button>}</div>; })}</div>
-      </>}
-    </section>
-    <p className="muted small-note">Paiement traité par AlphaPay. Une redirection vers leur page sécurisée est utilisée. Les droits ne sont activés qu’après réception et validation du webhook signé.</p>
-  </main>;
+
+  return (
+    <main className="shell">
+      <PageHeader title="Offres" subtitle="Choisissez votre niveau d’accès. Aucun achat à l’unité." />
+      <div className="pricing-grid">
+        {OFFERS.map(offer => (
+          <article key={offer.id} className={`pricing-card surface${offer.featured ? ' featured' : ''}`}>
+            <span className="eyebrow">{PLANS[offer.id]}</span>
+            <h2>{offer.price} {offer.per && <small>{offer.per}</small>}</h2>
+            <p className="muted">{offer.intro}</p>
+            <ul>{offer.items.map(item => <li key={item}>{item}</li>)}</ul>
+            {offer.id === 'free'
+              ? <span className="plan-tag">{plan === 'free' ? 'Votre formule' : 'Incluse'}</span>
+              : <button className="btn full" disabled={busy === offer.id || plan === offer.id} onClick={() => checkout(offer.id)}>{plan === offer.id ? 'Votre formule' : busy === offer.id ? 'Préparation…' : `Payer ${offer.price}`}</button>}
+          </article>
+        ))}
+      </div>
+      {message && <p className="notice" role="status">{message}</p>}
+      <p className="muted small-note">Paiement traité par AlphaPay (Mobile Money). Les droits sont activés après confirmation du paiement.</p>
+
+      <h2 className="section-title">Détail des fonctionnalités</h2>
+      <div className="feature-tools">
+        <input className="input" placeholder="Rechercher une fonctionnalité…" value={search} onChange={e => setSearch(e.target.value)} />
+        <select className="input" value={category} onChange={e => setCategory(e.target.value)} aria-label="Catégorie">{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
+      </div>
+      <div className="surface panel feature-list">
+        {visible.map(f => (
+          <div className="feature-row" key={f.id}>
+            <div><strong>{f.name}</strong><small className="muted">{f.category} · {f.description}</small></div>
+            <span className={`plan-tag ${f.plan}`}>{PLANS[f.plan]}</span>
+            <span className={f.available ? 'status ok' : 'status soon'}>{f.available ? 'Disponible' : 'En développement'}</span>
+          </div>
+        ))}
+        {!visible.length && <p className="muted">Aucune fonctionnalité trouvée.</p>}
+      </div>
+      <p className="muted small-note">« Disponible » : présente dans cette version. « En développement » : planifiée, même si votre formule la prévoit.</p>
+      {!session && <Link className="btn" href="/">Connexion</Link>}
+    </main>
+  );
 }

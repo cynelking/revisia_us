@@ -4,6 +4,7 @@ import mammoth from 'mammoth';
 import JSZip from 'jszip';
 import { authFrom } from '@/lib/supabase';
 import { gemini } from '@/lib/gemini';
+import { importQuota, loadAccess } from '@/lib/plans';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -65,24 +66,8 @@ export async function POST(request) {
     const sourceHash = createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
     const { data: existing } = await sb.from('courses').select('id').eq('source_hash', sourceHash).limit(1).maybeSingle();
     if (existing) return NextResponse.json({ id: existing.id, cached: true }, { status: 200 });
-    const since = new Date();
-    since.setDate(1);
-    since.setHours(0, 0, 0, 0);
-    const { count, error: countError } = await sb.from('courses')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .gte('created_at', since.toISOString());
-    if (countError) throw countError;
-    const { data: profile } = await sb.from('profiles').select('plan,subscription_status,subscription_ends_at').eq('id', user.id).maybeSingle();
-    const subscriptionValid = profile?.subscription_status === 'active' && (!profile?.subscription_ends_at || new Date(profile.subscription_ends_at) > new Date());
-    const activePlan = subscriptionValid ? (profile?.plan || 'free') : 'free';
-    const freeLimit = 2;
-    const monthlyLimit = activePlan === 'premium' || activePlan === 'school' ? Number.MAX_SAFE_INTEGER : freeLimit;
-    if ((count || 0) >= monthlyLimit) {
-      return NextResponse.json({ error: activePlan === 'free'
-        ? `Votre quota Gratuit de ${freeLimit} imports par mois est atteint. Passez à Premium ou achetez des fonctionnalités à l’unité.`
-        : `Votre quota mensuel de ${monthlyLimit} imports est atteint.` }, { status: 402 });
-    }
+    const quota = await importQuota(sb, user.id, (await loadAccess(sb, user.id)).plan);
+    if (!quota.ok) return NextResponse.json({ error: quota.message }, { status: 402 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const filename = String(file.name || 'document').toLowerCase();
@@ -93,7 +78,7 @@ export async function POST(request) {
       content = [{ inline_data: { mime_type: 'application/pdf', data: buffer.toString('base64') } }];
     } else if (filename.endsWith('.docx')) {
       const result = await mammoth.extractRawText({ buffer });
-      if (!result.value.trim()) throw new Error('Aucun texte exploitable dans ce document Word.');
+      if (!result.value.trim()) throw new Error('Aucun texte exploitable dans ce fichier Word.');
       content = [{ text: result.value.slice(0, 180000) }];
     } else if (filename.endsWith('.pptx')) {
       const text = await extractPptx(buffer);
@@ -105,7 +90,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Format non pris en charge. Formats acceptés : PDF, DOCX, PPTX, JPG, PNG, GIF et WEBP.' }, { status: 415 });
     }
 
-    content.push({ text: 'Analyse ce support de cours et génère les données pédagogiques demandées.' });
+    content.push({ text: 'Analyse ce cours et génère les données pédagogiques demandées.' });
     const generated = await gemini(content, SYSTEM_PROMPT, 12000);
     if (!generated.summary || !Array.isArray(generated.questions) || !generated.questions.length) {
       throw new Error('Le contenu généré est incomplet. Réessayez avec un document plus lisible.');

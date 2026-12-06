@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import { PLANS } from '@/lib/plans';
+import PageHeader from '@/components/PageHeader';
 
-const PLANS = { free: 'Freemium', premium: 'Premium', school: 'Établissement' };
 const STATUS = { open: 'Ouvert', in_progress: 'En cours', closed: 'Clos' };
 const STATS = [
   ['users', 'Utilisateurs'], ['premium', 'Premium'], ['school', 'Établissements'], ['courses', 'Cours importés'],
@@ -42,7 +43,7 @@ export default function AdminPage() {
     const { error } = await getSupabase().rpc('admin_set_plan', { p_user: id, p_plan: plan, p_days: 30 });
     if (error) return setMsg(error.message);
     setUsers(users.map(u => (u.id === id ? { ...u, plan } : u)));
-    setMsg(plan === 'free' ? 'Utilisateur repassé en Freemium.' : 'Offre activée pour 30 jours.');
+    setMsg(plan === 'free' ? 'Utilisateur repassé en Gratuit.' : 'Offre activée pour 30 jours.');
   }
 
   async function changeTicket(id, status) {
@@ -67,11 +68,7 @@ export default function AdminPage() {
 
   return (
     <main className="shell">
-      <header className="topbar">
-        <Link href="/" className="brand"><span className="brand-mark">R</span>RévisIA</Link>
-        <div className="top-actions"><span className="plan-pill">Administration</span></div>
-      </header>
-      <h1>Administration</h1>
+      <PageHeader title="Administration" />
       <nav className="tabs" aria-label="Sections d’administration">
         {[['overview', 'Aperçu'], ['users', 'Utilisateurs'], ['tickets', `Tickets (${stats.open_tickets || 0})`]].map(([id, label]) => (
           <button key={id} className={`tab${tab === id ? ' active' : ''}`} onClick={() => { setTab(id); setMsg(''); }}>{label}</button>

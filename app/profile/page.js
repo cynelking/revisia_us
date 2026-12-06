@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import { PLANS, planOf } from '@/lib/plans';
+import Icon from '@/components/Icon';
+import PageHeader from '@/components/PageHeader';
 
 const DEFAULTS = {
   display_name: '', phone: '', bio: '', institution: '', education_level: 'university',
@@ -43,8 +46,7 @@ export default function ProfilePage() {
       if (!alive) return;
       if (error) setStatus(`Chargement du profil : ${error.message}`);
       if (data) setForm(current => ({ ...current, ...Object.fromEntries(Object.keys(DEFAULTS).map(key => [key, data[key] ?? current[key]])) }));
-      const subscriptionValid = data?.subscription_status === 'active' && (!data.subscription_ends_at || new Date(data.subscription_ends_at) > new Date());
-      setPlan(subscriptionValid ? (data?.plan || 'free') : 'free');
+      setPlan(planOf(data));
       setLoading(false);
     });
     return () => { alive = false; };
@@ -90,17 +92,15 @@ export default function ProfilePage() {
   }
   async function signOut() { await getSupabase().auth.signOut(); router.replace('/'); }
 
-  if (session === undefined || loading) return <div className="loading">Chargement de votre profil…</div>;
-  if (!session) return <main className="shell"><p>Connectez-vous pour gérer votre profil.</p><Link className="btn" href="/">Connexion</Link></main>;
+  if (session === undefined || loading) return <div className="loading">Chargement…</div>;
+  if (!session) return <main className="shell"><p>Connectez-vous pour gérer votre compte.</p><Link className="btn" href="/">Connexion</Link></main>;
 
   const email = session.user.email || 'Adresse non disponible';
-  const initials = (form.display_name || email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
-  return <main className="shell workspace-shell profile-shell">
-    <header className="topbar"><Link href="/" className="brand"><span className="brand-mark">R</span>RévisIA</Link><div className="top-actions"><Link href="/workspace" className="btn secondary small">Mon espace</Link><Link href="/pricing" className="btn small">Offres</Link></div></header>
-    <div className="profile-intro"><div><div className="eyebrow">Compte et personnalisation</div><h1>Profil et paramètres</h1><p className="muted">Gérez votre identité, vos préférences, votre confidentialité et la sécurité de votre compte.</p></div><div className="profile-identity"><span className="avatar">{initials || 'R'}</span><div><strong>{form.display_name || 'Votre profil'}</strong><small>{email}</small></div></div></div>
+  return <main className="shell">
+    <PageHeader title="Compte" subtitle="Profil, préférences, confidentialité et sécurité." />
     {status && <p className={`notice ${/enregistrés|mis à jour|téléchargé/.test(status) ? 'success' : ''}`} role="status">{status}</p>}
     <div className="profile-layout">
-      <aside className="surface profile-nav"><div className="eyebrow">Paramètres du compte</div>{SECTIONS.map(([id, label, hint]) => <button key={id} onClick={() => { setSection(id); setStatus(''); }} className={`profile-nav-item ${section === id ? 'active' : ''}`}><strong>{label}</strong><small>{hint}</small></button>)}</aside>
+      <aside className="surface profile-nav"><div className="eyebrow">Paramètres</div>{SECTIONS.map(([id, label, hint]) => <button key={id} onClick={() => { setSection(id); setStatus(''); }} className={`profile-nav-item ${section === id ? 'active' : ''}`}><strong>{label}</strong><small>{hint}</small></button>)}</aside>
       <section className="surface profile-content">
         {section === 'profile' && <form onSubmit={saveProfile}><SectionTitle title="Profil personnel" subtitle="Ces informations permettent de personnaliser votre expérience RévisIA." />
           <div className="profile-form-grid"><Field label="Nom complet"><input className="input" value={form.display_name} onChange={e => update('display_name', e.target.value)} maxLength={100} placeholder="Votre nom complet" /></Field>
@@ -125,19 +125,19 @@ export default function ProfilePage() {
         {section === 'privacy' && <form onSubmit={saveProfile}><SectionTitle title="Confidentialité et données" subtitle="Contrôlez les informations visibles et récupérez une copie de vos données." />
           <Field label="Visibilité du profil"><select className="input" value={form.profile_visibility} onChange={e => update('profile_visibility', e.target.value)}><option value="private">Privé — moi uniquement</option><option value="members">Membres connectés</option><option value="public">Public</option></select></Field>
           <Toggle label="Afficher mes progrès" description="Autoriser l’affichage de vos statistiques dans les espaces collaboratifs compatibles." checked={form.show_progress} onChange={v => update('show_progress', v)} />
-          <div className="settings-action"><div><strong>Exporter mes données</strong><p className="muted">Télécharger une copie JSON de votre profil, cours, notes, objectifs et résultats.</p></div><button type="button" className="btn secondary" onClick={exportData}>Exporter</button></div>
-          <p className="muted small-note">La visibilité est enregistrée comme préférence. Les espaces publics et le partage communautaire ne sont pas encore activés dans cette version.</p>
+          <div className="settings-action"><div><strong>Exporter mes données</strong><p className="muted">Télécharger une copie JSON de votre profil, cours, notes, devoirs et résultats.</p></div><button type="button" className="btn secondary" onClick={exportData}>Exporter</button></div>
+          <p className="muted small-note">La visibilité est enregistrée comme préférence. Le partage communautaire n’est pas encore activé.</p>
           <SaveButton saving={saving} /></form>}
         {section === 'accessibility' && <form onSubmit={saveProfile}><SectionTitle title="Accessibilité et confort" subtitle="Ajustez certains comportements visuels de l’application." />
           <Toggle label="Réduire les animations" description="Limiter les transitions et animations de l’interface." checked={form.reduce_motion} onChange={v => update('reduce_motion', v)} />
           <Toggle label="Effets sonores" description="Préférence pour les sons d’interface lorsqu’ils seront disponibles." checked={form.sound_effects} onChange={v => update('sound_effects', v)} />
           <SaveButton saving={saving} /></form>}
         {section === 'security' && <><SectionTitle title="Sécurité du compte" subtitle="Modifiez votre mot de passe et contrôlez votre session." />
-          <div className="security-summary"><span className="security-icon">✓</span><div><strong>Connexion sécurisée</strong><p className="muted">Authentification gérée par Supabase Auth. E-mail du compte : {email}</p></div></div>
+          <div className="security-summary"><span className="security-icon"><Icon name="check" size={20} /></span><div><strong>Connexion sécurisée</strong><p className="muted">Authentification gérée par Supabase Auth. E-mail du compte : {email}</p></div></div>
           <form onSubmit={changePassword}><Field label="Nouveau mot de passe"><input className="input" type="password" autoComplete="new-password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} required /></Field><Field label="Confirmer le nouveau mot de passe"><input className="input" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required /></Field><button className="btn">Mettre à jour le mot de passe</button></form>
           <div className="settings-action"><div><strong>Déconnexion</strong><p className="muted">Fermer cette session sur cet appareil.</p></div><button className="btn secondary" onClick={signOut}>Se déconnecter</button></div></>}
-        {section === 'account' && <><SectionTitle title="Compte et abonnement" subtitle="Consultez votre formule actuelle et les actions liées à votre compte." />
-          <div className="account-plan"><div><small className="muted">Votre formule actuelle</small><h2>{plan === 'school' ? 'Établissement' : plan === 'premium' ? 'Premium' : 'Freemium'}</h2><p className="muted">Les droits Premium sont activés uniquement après validation côté serveur.</p></div><Link href="/pricing" className="btn">Gérer mon offre</Link></div>
+        {section === 'account' && <><SectionTitle title="Offre et compte" subtitle="Votre formule actuelle et les actions liées au compte." />
+          <div className="account-plan"><div><small className="muted">Votre formule actuelle</small><h2>{PLANS[plan]}</h2><p className="muted">Les droits sont activés après validation du paiement côté serveur.</p></div><Link href="/pricing" className="btn">Gérer mon offre</Link></div>
           <div className="settings-action"><div><strong>Identifiant du compte</strong><p className="muted">{session.user.id}</p></div><button className="btn secondary" onClick={() => navigator.clipboard?.writeText(session.user.id)}>Copier</button></div>
           <div className="danger-zone"><strong>Suppression du compte</strong><p className="muted">La suppression définitive doit être confirmée et exécutée par un processus serveur sécurisé. Elle n’est pas proposée depuis cette interface afin d’éviter une perte accidentelle de données.</p></div>
         </>}

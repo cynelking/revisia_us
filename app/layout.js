@@ -1,9 +1,10 @@
 import './globals.css';
 import AppNav from '@/components/AppNav';
+import TutorFab from '@/components/TutorFab';
 
 export const metadata = {
-  title: 'RévisIA 2.0 — Apprenez plus intelligemment',
-  description: 'Votre espace intelligent pour apprendre, réviser et préparer vos examens avec l’IA.',
+  title: 'RévisIA — Apprenez plus intelligemment',
+  description: 'Importez vos cours, révisez et préparez vos examens avec l’IA.',
   manifest: '/manifest.json',
   applicationName: 'RévisIA',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'RévisIA' },
@@ -11,7 +12,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#2f55d4',
+  themeColor: '#5b3bd6',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <AppNav />
+        <TutorFab />
         <script
           dangerouslySetInnerHTML={{
             __html: "if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));"
