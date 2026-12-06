@@ -5,9 +5,11 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import RevisionPlanner from '@/components/RevisionPlanner';
+import EssayCorrector from '@/components/EssayCorrector';
 
 const NAV = [
-  ['notes','Notes','notes'],['tasks','Devoirs & objectifs','tasks'],['schedule','Planning','calendar'],['focus','Concentration','timer']
+  ['notes','Notes','notes'],['tasks','Devoirs & objectifs','tasks'],['schedule','Planning','calendar'],['plan','Plan auto','target'],['essay','Rédaction','pen'],['focus','Concentration','timer']
 ];
 
 export default function WorkspacePage(){
@@ -41,6 +43,8 @@ export default function WorkspacePage(){
     <div className="workspace-layout"><aside className="workspace-nav surface">{NAV.map(([id,label,icon])=><button key={id} className={`nav-item ${tab===id?'active':''}`} onClick={()=>{setTab(id);setMessage('');}}><span><Icon name={icon} size={18} /></span>{label}{(id==='tutor'&&!tutorAccess)||(['groups','teacher','admin'].includes(id)&&!premium)&&<small>PRO</small>}</button>)}</aside>
     <section className="workspace-main"><div className="workspace-heading"><div><div className="eyebrow">Organiser</div><h1>{NAV.find(n=>n[0]===tab)?.[1]}</h1><p className="muted">Notes, devoirs, planning et minuteur de concentration.</p></div></div>
     {message&&<p className="notice" role="status">{message}</p>}
+    {tab==='plan'&&<RevisionPlanner onSaved={()=>getSupabase().from('study_schedules').select('*').order('starts_at',{ascending:true}).then(({data})=>setSchedules(data||[]))}/>}
+    {tab==='essay'&&<EssayCorrector token={session.access_token} allowed={tutorAccess}/>}
     {tab==='focus'&&<article className="surface panel focus-card"><h2>Concentration</h2><div className="timer">{formatTime()}</div><div className="form-actions"><button className="btn" onClick={()=>setRunning(!running)}>{running?'Pause':'Démarrer'}</button><button className="btn secondary" onClick={()=>{setRunning(false);setSeconds(1500);}}>Réinitialiser</button></div><p className="muted small-note">Pomodoro : 25 minutes de travail.</p></article>}
     {tab==='notes'&&<><form className="surface panel" onSubmit={addNote}><h2>Créer une note</h2><input className="input" placeholder="Titre de la note" value={title} onChange={e=>setTitle(e.target.value)} required/><textarea className="input textarea" placeholder="Écrivez vos notes de cours…" value={body} onChange={e=>setBody(e.target.value)} rows={5}/><button className="btn">Enregistrer la note</button></form><div className="note-grid">{notes.map(n=><article className="surface panel" key={n.id}><h3>{n.title}</h3><p>{n.body}</p><small className="muted">Modifié le {new Date(n.updated_at).toLocaleDateString('fr-FR')}</small></article>)}</div></>}
     {tab==='tasks'&&<><form className="surface panel" onSubmit={addTask}><h2>Ajouter un devoir ou objectif</h2><input className="input" placeholder="Ex. Réviser les fonctions" value={title} onChange={e=>setTitle(e.target.value)} required/><label className="field">Échéance<input className="input" type="datetime-local" value={due} onChange={e=>setDue(e.target.value)}/></label><button className="btn">Ajouter</button></form><article className="surface panel"><h2>Ma liste</h2>{tasks.map(t=><label className="task-row" key={t.id}><input type="checkbox" checked={t.completed} onChange={()=>toggleTask(t)}/><span className={t.completed?'done':''}>{t.title}</span>{t.due_at&&<small className="muted">{new Date(t.due_at).toLocaleString('fr-FR')}</small>}</label>)}</article></>}

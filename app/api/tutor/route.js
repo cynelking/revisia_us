@@ -29,7 +29,8 @@ export async function POST(request){
       }
     }
     const prompt=context?`${context}Réponds uniquement à partir de ce cours ; si l’information n’y figure pas, dis-le clairement.\nQUESTION : ${question}`:question;
-    const result=await gemini([{text:prompt}],PROMPT,1800);
+    const system=body.mode==='steps'?PROMPT+' Explique STRICTEMENT étape par étape : numérote chaque étape (Étape 1, Étape 2…), une idée par étape, justifie chaque passage, puis résume en une phrase.':PROMPT;
+    const result=await gemini([{text:prompt}],system,body.mode==='steps'?2400:1800);
     const answer=String(result.answer||'Aucune réponse générée.');
     const {error:usageError}=await sb.from('ai_usage').insert({user_id:user.id,feature:'personal_tutor',model:process.env.GEMINI_MODEL||null,input_chars:question.length,output_chars:answer.length});
     if(usageError)throw new Error('Impossible d’enregistrer votre consommation IA. Réessayez après vérification du schéma Supabase.');

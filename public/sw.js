@@ -1,4 +1,4 @@
-const CACHE_NAME = 'revisia-shell-v6';
+const CACHE_NAME = 'revisia-shell-v7';
 const APP_SHELL = ['/'];
 
 self.addEventListener('install', event => {

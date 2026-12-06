@@ -21,6 +21,18 @@ const P = {
   send: <path d="M4 12 20 4l-6 16-3-7-7-1Z" />,
   notes: <><path d="M6 3h9l4 4v14H6V3Z" /><path d="M9 12h6M9 16h6" /></>,
   tasks: <path d="m4 7 2 2 3-3M4 16l2 2 3-3M12 8h8M12 17h8" />,
+  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
+  trophy: <><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M10 18h4" /></>,
+  share: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" /></>,
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  play: <path d="M7 4.5v15l12-7.5-12-7.5Z" />,
+  volume: <><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4v-5Z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></>,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
+  radio: <><circle cx="12" cy="12" r="2" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  pen: <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z" />,
   upload: <path d="M12 16V5M7 9l5-5 5 5M5 19h14" />,
 };
 

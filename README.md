@@ -100,3 +100,19 @@ La politique commerciale est décrite dans `docs/ALPHAPAY-INTEGRATION.md` : Grat
 - Vocabulaire : « Gratuit », « Cours », « Quiz » (correction immédiate), « Test » (chronométré).
 - Design system unique blanc + bleu (un seul jeu de variables), jeu d'icônes unique (components/Icon.js).
 - Règles de plan et de quota communes : lib/access.js.
+
+
+## Version 2.6 — communauté, progression, outils d’étude
+
+Migration à exécuter dans Supabase > SQL Editor (après schema.sql, admin.sql, v2.1.sql) : `supabase/v2.5.sql`.
+
+- **Groupes d’étude** : création, code d’invitation, discussion, membres (`/community`, `/groups/[id]`).
+- **Partage de cours** : lien (`/shared/[code]`, révocable) ou dans un groupe ; l’import copie le cours dans la bibliothèque.
+- **Salles en direct** : l’animateur pilote les flashcards, présence et votes « Je savais / À revoir » en temps réel (Supabase Realtime, aucun réglage de réplication requis).
+- **Progression** : XP, niveaux, série quotidienne, badges, défis hebdomadaires, classement entre amis (demande + acceptation).
+- **Hors ligne** : bouton « Hors ligne » sur chaque cours (IndexedDB) ; liste sur l’accueil.
+- **Audio** : lecture du cours et des réponses du tuteur (synthèse vocale du navigateur), dictée existante.
+- **Tuteur pas à pas** : case « Explication étape par étape ».
+- **Plan de révision automatique** et **correction de rédaction** : onglets « Plan auto » et « Rédaction » dans Organiser.
+
+Limites connues : les salles en direct reposent sur un code à 6 caractères (pas de canal privé) ; la synthèse vocale dépend des voix installées sur l’appareil.

@@ -5,6 +5,8 @@ import LessonSummary from '@/components/LessonSummary';
 import CourseOutline from '@/components/CourseOutline';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import CourseActions from '@/components/CourseActions';
+import { getOffline } from '@/lib/offline';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 
@@ -251,7 +253,13 @@ export default function CoursePage() {
       .then(({ data, error: queryError }) => {
         if (!active) return;
         if (queryError) {
-          if (!navigator.onLine) setError('Ce cours n’est pas disponible dans le cache hors ligne.');
+          if (!navigator.onLine) {
+            getOffline(id).then(o => {
+              if (!active) return;
+              if (o) { setCourse({ id: o.id, title: o.title, content: o.content }); setError(''); }
+              else setError('Ce cours n’est pas disponible dans le cache hors ligne.');
+            }).catch(() => active && setError('Ce cours n’est pas disponible dans le cache hors ligne.'));
+          }
           else setError('Cours introuvable ou accès non autorisé.');
         } else if (data) {
           setCourse(data);
@@ -299,6 +307,7 @@ export default function CoursePage() {
       <div className="eyebrow">Cours</div>
       <h1 style={{ marginTop: 8 }}>{course.title}</h1>
       <p className="muted">Votre support a été transformé en outils d’apprentissage.</p>
+      <CourseActions course={course} />
       <div className="course-export-row"><button className="btn secondary small" onClick={exportCourse}>Exporter le cours {hasFullAccess ? '' : '· 200 FCFA'}</button>{paymentMessage && <span className="muted" role="status">{paymentMessage}</span>}</div>
       {!hasQcmAccess && <div className="notice">Les quiz et tests sont désactivés dans le plan Gratuit. Activez cette fonctionnalité pour 200 FCFA ou passez à Premium. <button className="btn small" onClick={unlockQcm}>Activer les QCM · 200 F</button></div>}
       <nav className="tabs" aria-label="Contenus du cours">

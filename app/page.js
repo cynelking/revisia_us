@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
+import OfflineList from '@/components/OfflineList';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
@@ -199,6 +200,7 @@ export default function Home() {
           <p>Importez votre premier cours pour créer automatiquement vos supports de révision.</p>
         </div>
       )}
+      <OfflineList />
     </main>
   );
 }

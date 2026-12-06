@@ -9,7 +9,7 @@ import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
 
 // 5 destinations, un seul vocabulaire : Accueil, Réviser, Organiser, Offres, Compte.
-const MAIN = [['/', 'Accueil', 'home'], ['/review', 'Réviser', 'layers'], ['/organiser', 'Organiser', 'calendar'], ['/pricing', 'Offres', 'sparkles']];
+const MAIN = [['/', 'Accueil', 'home'], ['/review', 'Réviser', 'layers'], ['/organiser', 'Organiser', 'calendar'], ['/community', 'Communauté', 'users'], ['/pricing', 'Offres', 'sparkles']];
 const ACCOUNT = ['/profile', 'Compte', 'settings'];
 const PLAN = { free: 'Gratuit', premium: 'Premium', school: 'Établissement' };
 
