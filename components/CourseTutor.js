@@ -8,6 +8,7 @@ export default function CourseTutor({ courseId, token }) {
   const [thread, setThread] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
 
   async function ask() {
     const q = question.trim();
@@ -23,6 +24,18 @@ export default function CourseTutor({ courseId, token }) {
     setBusy(false);
   }
 
+  function listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setError('La saisie vocale n’est pas disponible sur ce navigateur.'); return; }
+    const rec = new SR();
+    rec.lang = 'fr-FR';
+    rec.onresult = e => setQuestion(q => (q ? `${q} ` : '') + e.results[0][0].transcript);
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    setListening(true);
+    rec.start();
+  }
+
   return (
     <section className="surface panel tutor">
       <p className="muted">Pose une question : le professeur répond à partir de ce cours.</p>
@@ -33,6 +46,7 @@ export default function CourseTutor({ courseId, token }) {
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="chat-input">
         <textarea className="input" rows={2} value={question} placeholder="Ex. : explique cette notion avec un exemple" onChange={e => setQuestion(e.target.value)} />
+        <button type="button" className={`btn secondary mic${listening ? ' on' : ''}`} onClick={listen} aria-label="Dicter la question">🎤</button>
         <button className="btn" onClick={ask} disabled={busy || question.trim().length < 3}>Envoyer</button>
       </div>
     </section>

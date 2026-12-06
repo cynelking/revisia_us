@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CourseTutor from '@/components/CourseTutor';
+import LessonSummary from '@/components/LessonSummary';
+import CourseOutline from '@/components/CourseOutline';
+import TutorFab from '@/components/TutorFab';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
@@ -295,6 +298,7 @@ export default function CoursePage() {
         <Link href="/" className="back-link" style={{ margin: 0 }}>← Mes cours</Link>
         <span className="brand"><span className="brand-mark">R</span> RévisIA</span>
       </header>
+      <CourseOutline courseId={id} title={course.title} summary={content.summary} tabs={tabs} tab={tab} onTab={setTab} />
       <div className="eyebrow">Espace de révision</div>
       <h1 style={{ marginTop: 8 }}>{course.title}</h1>
       <p className="muted">Votre support a été transformé en outils d’apprentissage.</p>
@@ -303,7 +307,7 @@ export default function CoursePage() {
       <nav className="tabs" aria-label="Contenus du cours">
         {tabs.map(item => <button key={item} className={`tab${tab === item ? ' active' : ''}`} onClick={() => setTab(item)}>{item}</button>)}
       </nav>
-      {tab === 'Résumé' && <Summary text={content.summary || 'Aucun résumé disponible.'} />}
+      {tab === 'Résumé' && <LessonSummary courseId={id} content={content} token={session?.access_token} />}
       {tab === 'Questions-réponses' && (
         Array.isArray(content.qa) && content.qa.length
           ? content.qa.map((item, index) => <details key={index} className="surface qa-item"><summary>{item.q}</summary><p>{item.a}</p></details>)
@@ -311,6 +315,7 @@ export default function CoursePage() {
       )}
       {tab === 'Flashcards' && <Flashcards cards={content.flashcards || []} />}
       {tab === 'Professeur IA' && <CourseTutor courseId={id} token={session?.access_token} />}
+      {tab !== 'Professeur IA' && <TutorFab courseId={id} token={session?.access_token} />}
       {(tab === 'Quiz' || tab === 'Test') && (
         <Practice key={`${tab}-${attempt}`} course={course} mode={tab === 'Quiz' ? 'quiz' : 'test'} token={session?.access_token} onRestart={() => setAttempt(value => value + 1)} />
       )}

@@ -6,7 +6,7 @@ tags:
 - git
 - hotspot
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 filenames:
 - README.md
 links: []

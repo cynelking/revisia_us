@@ -153,6 +153,14 @@ export default function Home() {
         </div>
       </header>
 
+      <section className="greeting">
+        <span className="greeting-avatar" aria-hidden="true">{(session.user.email || 'R')[0].toUpperCase()}</span>
+        <div>
+          <h1>{new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'}, {(session.user.email || '').split('@')[0]}</h1>
+          <p className="muted">Reprends où tu t’étais arrêté ou importe un nouveau cours.</p>
+        </div>
+      </section>
+
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow">Votre espace d’apprentissage · Offre Freemium</div>

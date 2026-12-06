@@ -80,3 +80,15 @@ La politique commerciale est décrite dans `docs/ALPHAPAY-INTEGRATION.md` : Grat
 2. `/review` : cartes à revoir (SM-2), série de jours, objectif quotidien, progression par cours issue des quiz et tests.
 3. Onglet « Professeur IA » dans chaque cours : réponses ancrées dans le cours (mêmes règles d'accès que le professeur IA).
 4. Un fichier déjà importé n'est plus ré-analysé : le cours existant est rouvert, sans quota ni appel IA.
+
+
+## 2.2 : parcours en parties
+- Le résumé s'affiche en parties numérotées ; chaque partie est suivie d'un mini-questionnaire (QCM + question ouverte, avec réponses).
+- Les questionnaires sont générés une seule fois à la première ouverture du résumé (1 appel Gemini), puis enregistrés dans le cours (`content.section_checks`). Les anciens cours sont compatibles. Aucune migration SQL.
+- Bouton « Professeur IA » flottant en bas à gauche, avec saisie vocale (micro) si le navigateur la gère.
+
+
+## 2.3 : navigation latérale
+- Ordinateur : barre latérale violette (Accueil, Réviser, Mon espace, Offres, Paramètres, carte utilisateur avec déconnexion, repli du menu). Mobile : barre d'onglets flottante.
+- Pages de cours : le plan du cours remplace la barre latérale (parties du résumé validées au fil des questionnaires, puis Questions-réponses, Flashcards, Professeur IA, Quiz, Test).
+- Bouton « Demander au prof IA » en bas à droite. Palette et cartes inspirées de Kira.
