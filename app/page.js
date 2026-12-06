@@ -1,17 +1,15 @@
-'use client';
+ 'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Icon from '@/components/Icon';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
-import { useAccess } from '@/lib/useAccess';
-import { isPaid } from '@/lib/plans';
-import Brand from '@/components/Brand';
-import Icon from '@/components/Icon';
-import PageHeader from '@/components/PageHeader';
 
-const EXTENSIONS = ['pdf', 'docx', 'pptx', 'jpg', 'jpeg', 'png', 'webp', 'gif'];
+function Brand() {
+  return <div className="brand"><span className="brand-mark">R</span><span>RévisIA</span></div>;
+}
 
 function Auth() {
   const [email, setEmail] = useState('');
@@ -22,17 +20,22 @@ function Auth() {
 
   async function submit(event) {
     event.preventDefault();
-    setBusy(true); setMessage('');
+    setBusy(true);
+    setMessage('');
     try {
       const client = getSupabase();
       const result = mode === 'signup'
         ? await client.auth.signUp({ email: email.trim(), password })
         : await client.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error) throw result.error;
-      if (mode === 'signup' && !result.data.session) setMessage('Compte créé. Consultez votre boîte mail pour confirmer votre adresse.');
+      if (mode === 'signup' && !result.data.session) {
+        setMessage('Compte créé. Consultez votre boîte mail pour confirmer votre adresse.');
+      }
     } catch (error) {
-      setMessage(error.message || 'Connexion impossible. Vérifiez vos identifiants.');
-    } finally { setBusy(false); }
+      setMessage(error.message || 'Impossible de vous connecter. Vérifiez vos identifiants.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -40,7 +43,7 @@ function Auth() {
       <section className="surface auth-card">
         <Brand />
         <h1>{mode === 'login' ? 'Bon retour.' : 'Créer votre compte.'}</h1>
-        <p className="muted">Importez vos cours et transformez-les en outils de révision.</p>
+        <p>Centralisez vos cours et transformez-les en outils de révision personnalisés.</p>
         <form onSubmit={submit}>
           <div className="field">
             <label htmlFor="email">Adresse e-mail</label>
@@ -64,55 +67,63 @@ function Auth() {
   );
 }
 
-// Accueil : reprendre là où j’en étais, importer un cours, retrouver mes cours.
 export default function Home() {
   const session = useSession();
-  const access = useAccess();
   const router = useRouter();
   const inputRef = useRef(null);
-  const uid = session?.user?.id;
   const [courses, setCourses] = useState([]);
-  const [last, setLast] = useState(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    if (!uid) return undefined;
+    if (!session?.user?.id) return;
     let active = true;
-    const cacheKey = `revisia:courses:${uid}`;
+    const cacheKey = `revisia:courses:${session.user.id}`;
     try {
       const cached = JSON.parse(localStorage.getItem(cacheKey) || '[]');
       if (Array.isArray(cached) && active) setCourses(cached);
-      setLast(JSON.parse(localStorage.getItem(`revisia:last:${uid}`) || 'null'));
     } catch { localStorage.removeItem(cacheKey); }
 
     getSupabase().from('courses').select('id,title,created_at').order('created_at', { ascending: false })
       .then(({ data, error: queryError }) => {
         if (!active) return;
         if (queryError) { setError(queryError.message); return; }
-        setCourses(data || []);
-        localStorage.setItem(cacheKey, JSON.stringify(data || []));
+        const safeData = data || [];
+        setCourses(safeData);
+        localStorage.setItem(cacheKey, JSON.stringify(safeData));
       });
     return () => { active = false; };
-  }, [uid]);
+  }, [session?.user?.id]);
 
   async function upload(file) {
     if (!file) return;
+    const allowed = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     const extension = file.name.split('.').pop()?.toLowerCase();
-    if (!EXTENSIONS.includes(extension)) { setError('Format non pris en charge. Utilisez un PDF, DOCX, PPTX ou une image JPG, PNG, WEBP, GIF.'); return; }
-    if (file.size > 4 * 1024 * 1024) { setError('Le fichier dépasse la limite de 4 Mo.'); return; }
+    if (!['pdf', 'docx', 'pptx', 'jpg', 'jpeg', 'png', 'webp', 'gif'].includes(extension) || (!allowed.includes(file.type) && !file.type.startsWith('image/'))) {
+      setError('Format non pris en charge. Utilisez un fichier PDF, DOCX, PPTX ou une image JPG, PNG, WEBP.');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Le fichier dépasse la limite de 4 Mo.');
+      return;
+    }
 
-    setBusy(true); setError('');
-    setNotice('Analyse du cours en cours. Cela peut prendre une minute.');
+    setBusy(true);
+    setError('');
+    setNotice('Analyse du document en cours. Cela peut prendre une minute.');
     try {
       const form = new FormData();
       form.append('file', file);
-      const response = await fetch('/api/generate', { method: 'POST', headers: { authorization: `Bearer ${session.access_token}` }, body: form });
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${session.access_token}` },
+        body: form
+      });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'La génération a échoué.');
-      setNotice(payload.cached ? 'Ce cours existe déjà. Ouverture…' : 'Votre cours est prêt. Ouverture…');
+      setNotice('Votre espace de révision est prêt. Ouverture…');
       router.push(`/course/${payload.id}`);
     } catch (uploadError) {
       setError(uploadError.message || 'Échec de l’analyse. Vérifiez votre connexion.');
@@ -123,29 +134,31 @@ export default function Home() {
     }
   }
 
-  if (session === undefined) return <div className="loading">Chargement…</div>;
-  if (!session) return <main className="shell"><Auth /></main>;
+  async function signOut() {
+    await getSupabase().auth.signOut();
+    localStorage.removeItem(`revisia:courses:${session.user.id}`);
+  }
 
-  const hour = new Date().getHours();
-  const name = (session.user.email || '').split('@')[0];
-  const resume = last && courses.some(c => c.id === last.id) ? last : null;
+  if (session === undefined) return <div className="loading">Chargement de votre espace…</div>;
+  if (!session) return <main className="shell"><Auth /></main>;
 
   return (
     <main className="shell">
-      <PageHeader
-        title={`${hour < 18 ? 'Bonjour' : 'Bonsoir'}, ${name}`}
-        subtitle="Reprends là où tu en étais ou importe un nouveau cours."
-        actions={access.ready && !isPaid(access.plan) && <Link href="/pricing" className="btn small">Passer à Premium</Link>}
-      />
+      <section className="greeting">
+        <span className="greeting-avatar" aria-hidden="true">{(session.user.email || 'R')[0].toUpperCase()}</span>
+        <div>
+          <h1>{new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'}, {(session.user.email || '').split('@')[0]}</h1>
+          <p className="muted">Reprends où tu t’étais arrêté ou importe un nouveau cours.</p>
+        </div>
+      </section>
 
-      {resume && (
-        <Link href={`/course/${resume.id}`} className="surface resume">
-          <span className="course-icon"><Icon name="course" /></span>
-          <div><small className="eyebrow">Reprendre</small><strong>{resume.title}</strong></div>
-          <Icon name="send" size={18} />
-        </Link>
+      {courses[0] && (
+        <section className="surface resume-card">
+          <span className="course-icon"><Icon name="book" size={22} /></span>
+          <div><small className="muted">Reprendre</small><strong>{courses[0].title}</strong></div>
+          <Link className="btn small" href={`/course/${courses[0].id}`}>Continuer</Link>
+        </section>
       )}
-
       <section className="surface upload-panel">
         <label
           className={`drop${dragging ? ' dragging' : ''}`}
@@ -153,23 +166,26 @@ export default function Home() {
           onDragLeave={() => setDragging(false)}
           onDrop={e => { e.preventDefault(); setDragging(false); upload(e.dataTransfer.files?.[0]); }}
         >
-          <span className="upload-icon">{busy ? <span className="spinner" /> : <Icon name="upload" size={24} />}</span>
-          <strong>{busy ? 'Analyse de votre cours…' : 'Importer un cours'}</strong>
-          <small>Glissez-déposez un fichier ou cliquez pour parcourir.</small>
+          <span className="upload-icon">{busy ? <span className="spinner" style={{ borderColor: '#1f63e666', borderTopColor: '#1f63e6' }} /> : <Icon name="upload" size={22} />}</span>
+          <strong>{busy ? 'Analyse de votre document…' : 'Ajoutez un support de cours'}</strong>
+          <small>Glissez-déposez un fichier ici ou cliquez pour parcourir votre appareil.</small>
           <small>PDF, Word, PowerPoint ou image · 4 Mo maximum</small>
           <input ref={inputRef} className="file-input" type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.webp,.gif" disabled={busy} onChange={e => upload(e.target.files?.[0])} />
         </label>
-        <p className="muted small-note">Les cours sont analysés par Gemini (palier gratuit) : Google peut utiliser les contenus envoyés pour améliorer ses produits. N’importez aucun cours confidentiel ni donnée personnelle sensible.</p>
+        <p className="notice" role="note">Confidentialité : RévisIA utilise le palier gratuit de Gemini. Selon les conditions Google du palier gratuit, les contenus envoyés peuvent être utilisés pour améliorer les produits Google. N’importez aucun document confidentiel ou contenant des données personnelles sensibles.</p>
         {notice && <p className="notice success" role="status">{notice}</p>}
         {error && <p className="notice" role="alert">{error}</p>}
       </section>
 
-      <h2 className="section-title">Mes cours <span className="muted">{courses.length}</span></h2>
+      <div className="section-head">
+        <div><h2>Mes cours</h2><p>Retrouvez vos supports et vos espaces de révision.</p></div>
+      </div>
+
       {courses.length ? (
         <div className="course-grid">
           {courses.map(course => (
             <Link key={course.id} href={`/course/${course.id}`} className="course-card">
-              <span className="course-icon"><Icon name="course" /></span>
+              <span className="course-icon"><Icon name="book" size={22} /></span>
               <strong>{course.title}</strong>
               <small>Ajouté le {new Date(course.created_at).toLocaleDateString('fr-FR')}</small>
             </Link>
@@ -177,8 +193,9 @@ export default function Home() {
         </div>
       ) : (
         <div className="surface empty">
-          <h3>Aucun cours pour l’instant</h3>
-          <p>Importez votre premier cours pour générer résumé, questions et flashcards.</p>
+          <div className="upload-icon">✦</div>
+          <h3>Votre bibliothèque est prête</h3>
+          <p>Importez votre premier cours pour créer automatiquement vos supports de révision.</p>
         </div>
       )}
     </main>

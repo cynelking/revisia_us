@@ -1,10 +1,10 @@
 # RévisIA — Tarification et intégration AlphaPay
 
 ## Tarification
-- Gratuit : 2 imports de cours par mois, sans quiz ni test.
-- Premium : 1 000 FCFA pour 30 jours (quiz, tests, professeur IA, résolution d'exercice, export).
-- Établissement : 3 500 FCFA pour 30 jours (Premium + modules établissement prévus).
-- Plus d'achats à l'unité : seules les formules sont vendues. Les droits achetés avant la 3.0 restent honorés (`feature_entitlements`).
+- Gratuit : 2 imports de cours par mois, QCM désactivés, export de cours à 200 FCFA par export.
+- Premium : 1 000 FCFA pour 30 jours, toutes les fonctionnalités du catalogue.
+- Établissement : 3 500 FCFA pour 30 jours, fonctionnalités Premium et modules établissement prévus.
+- Activation à la carte : 200 FCFA par fonctionnalité du catalogue (70 fonctionnalités).
 
 ## Configuration serveur
 Ajouter uniquement dans `.env.local` (ne jamais exposer ces clés avec le préfixe `NEXT_PUBLIC_`) :
@@ -29,7 +29,7 @@ Utiliser `sk_test_...` pour les tests, puis `sk_live_...` après validation. La 
 - Le serveur crée une commande interne, puis une session hébergée via `POST https://api.alphapay.me/api/v1/checkout-sessions/`.
 - Le client est redirigé vers `checkout_url`.
 - Le webhook vérifie la signature HMAC SHA-256 et l'âge du timestamp (5 minutes).
-- Seul un événement de succès signé marque la commande payée et active la formule.
+- Seul un événement de succès signé marque la commande payée et active le plan ou la fonctionnalité.
 - Le retour navigateur ne déclenche jamais lui-même l'activation.
 
 ## Limites à traiter avant la production

@@ -1,55 +1,102 @@
-# RévisIA 3.0
+# RévisIA 2.0.3
 
-Plateforme de révision avec Next.js, Supabase et Google Gemini (Google AI Studio).
+Plateforme web d'apprentissage et de révision avec Next.js, Supabase et Google Gemini (Google AI Studio).
 
-## Installation
+## Prérequis
+- Node.js 20.9 ou supérieur (Node 22 LTS recommandé pour l'environnement de production).
+- Projet Supabase.
+- Clé Google AI Studio et identifiant exact d'un modèle Flash/Flash-Lite disponible en gratuit dans le compte.
+
+## Installation (Windows / Git Bash)
 ```bash
 npm install
-cp .env.example .env.local   # puis renseigner les clés
+cp .env.example .env.local
+```
+Renseigner `.env.local` :
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://TON_PROJET.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=TA_CLE_ANON
+GEMINI_API_KEY=TA_CLE_AI_STUDIO
+GEMINI_MODEL=IDENTIFIANT_MODELE_DISPONIBLE
+FREE_MONTHLY_LIMIT=2
+PREMIUM_MONTHLY_LIMIT=100
+PREMIUM_AI_MONTHLY_LIMIT=100
+MAX_UPLOAD_MB=4
+```
+Ne jamais préfixer `GEMINI_API_KEY` par `NEXT_PUBLIC_` et ne jamais la committer.
+
+## Base de données
+Dans Supabase > SQL Editor, exécuter `supabase/schema.sql` sur une base de test d'abord. Le script crée les tables et politiques RLS nécessaires aux modules présents et aux fondations des modules avancés. Vérifier les politiques dans le tableau de bord Supabase avant ouverture au public.
+
+## Démarrer
+```bash
 npm run dev
 ```
-Prérequis : Node 20.9+, un projet Supabase, une clé Google AI Studio et l'identifiant exact d'un modèle Flash/Flash-Lite disponible en gratuit. Ne jamais préfixer `GEMINI_API_KEY` par `NEXT_PUBLIC_`.
+Puis ouvrir http://localhost:3000.
 
-Base de données : exécuter `supabase/schema.sql`, puis `supabase/v2.1.sql` (révision espacée) et `supabase/admin.sql` (console admin). Aucune nouvelle migration en 3.0.
-
-## Architecture : 5 destinations
-| Destination | Adresse | Contenu |
-|---|---|---|
-| Accueil | `/` | reprendre un cours, importer, mes cours |
-| Réviser | `/review` | cartes à revoir, quiz, tests, progression (seule page de progression) |
-| Organiser | `/organize` | notes, devoirs, planning, minuteur |
-| Offres | `/pricing` | Gratuit, Premium, Établissement + détail des fonctionnalités |
-| Compte | `/profile` | profil, préférences, sécurité, offre |
-
-`/workspace` et `/features` redirigent vers `/organize` et `/pricing`.
-
-Navigation : barre latérale (ordinateur) ou onglets du bas (mobile), une seule rendue à la fois. Dans un cours, le plan du cours remplace la barre latérale ; les onglets du cours n'existent que sur mobile. L'en-tête de page ne porte que les actions du contexte (export, Passer à Premium).
-
-## Vocabulaire
-Gratuit (jamais « Freemium »). Cours. **Quiz** : entraînement avec correction immédiate. **Test** : examen chronométré. **QCM** : seulement un type de question.
-
-## Professeur IA (un seul)
-Bouton flottant sur toutes les pages. Dans un cours : répond à partir du cours ; ailleurs : en général. Deux modes :
-- **Question** : conversation (saisie vocale si le navigateur la gère).
-- **Exercice** : énoncé écrit et/ou photo, tentative facultative. Mode *Guidé* (un indice à la fois, détail et réponse à la demande) ou *Solution complète*. Route `/api/exercise`.
-
-## Offres et quotas
-Tout est dans `lib/plans.js` : formules, prix, droits (`allows`), quotas d'import et d'IA, journal d'usage. Les routes API et les pages l'utilisent ; aucune règle n'est dupliquée.
-- Gratuit : 2 imports/mois, résumé, mini-questionnaires, questions-réponses, flashcards, révision espacée, organisation.
-- Premium (1 000 FCFA / 30 j) : 100 imports/mois, quiz, tests, professeur IA, résolution d'exercice, export.
-- Établissement (3 500 FCFA / 30 j) : Premium + outils de classe (en développement).
-- Les achats à l'unité (200 FCFA) ne sont plus vendus. Les droits déjà achetés (QCM, professeur IA) restent honorés.
-
-Variables : `FREE_MONTHLY_LIMIT`, `PREMIUM_MONTHLY_LIMIT`, `PREMIUM_AI_MONTHLY_LIMIT`, `MAX_UPLOAD_MB`, `ALPHAPAY_SECRET_KEY`, `ALPHAPAY_WEBHOOK_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`.
-
-## Design
-Un seul fichier : `app/globals.css` (jetons clair/sombre, base, mise en page, navigation, composants, écrans). Icônes : `components/Icon.js`. Pas de couleur en dur ni de style écrit dans le code (hors `themeColor` du manifeste).
+## Pages
+- `/` : authentification, import de cours et bibliothèque.
+- `/course/[id]` : supports générés (résumé, questions, flashcards, quiz et évaluation).
+- `/workspace` : notes, objectifs, séances, minuteur, statistiques et professeur IA Premium.
+- `/features` : catalogue des 70 fonctionnalités avec répartition des offres.
+- `/pricing` : offres Freemium, Premium et Établissement.
 
 ## Contrôles
 ```bash
-npm run lint
+node --check app/api/generate/route.js
+node --check app/api/grade/route.js
+node --check app/api/tutor/route.js
 npm run build
 ```
 
-## Limites
-Paiements Mobile Money via AlphaPay (webhook signé obligatoire). Portail établissement, groupes, applications natives : non livrés. Le palier gratuit Gemini peut permettre à Google d'utiliser les contenus envoyés : ne pas importer de cours confidentiels.
+## Limites importantes
+Le catalogue comprend 70 fonctionnalités cibles, mais certaines sont encore planifiées. Voir `docs/ROADMAP-2.0.md` pour l'état précis. Les paiements Mobile Money, le portail établissement complet, la messagerie/forum, les applications natives et les workflows avancés ne sont pas livrés dans cette archive. La PWA n'est pas une application Android/iOS publiée sur les stores.
+
+Le palier gratuit Gemini peut permettre à Google d'utiliser les contenus soumis pour améliorer ses produits selon ses conditions applicables. Ne pas envoyer de documents confidentiels ou de données personnelles sensibles. Les quotas RévisIA sont des plafonds applicatifs et ne garantissent pas les quotas Google.
+
+
+## Profil et paramètres (2.0.2)
+
+Une page `/profile` permet à chaque utilisateur connecté de modifier son profil (nom, téléphone, établissement, niveau et présentation), ses préférences (langue, thème, objectif hebdomadaire, heure de rappel), ses notifications, ses options de confidentialité et d’accessibilité. Elle permet également de changer le mot de passe, de fermer la session et d’exporter les principales données du compte au format JSON.
+
+**Migration requise :** après déploiement de cette version, exécutez à nouveau le fichier `supabase/schema.sql` dans Supabase SQL Editor. La migration ajoute les colonnes de préférences et une politique RLS d’édition du profil. Les droits SQL d’édition sont limités aux colonnes de profil : l’utilisateur ne peut pas modifier son offre `plan` ni son `subscription_status`.
+
+Certaines préférences sont enregistrées mais ne pilotent pas encore un service côté serveur : rappels e-mail/push, visibilité publique du profil, effets sonores et suivi automatique de l’objectif hebdomadaire. L’export est un fichier JSON local ; la suppression de compte reste volontairement désactivée tant qu’un processus serveur sécurisé de suppression et de purge n’est pas en place.
+
+## Tarification et paiements AlphaPay
+
+La politique commerciale est décrite dans `docs/ALPHAPAY-INTEGRATION.md` : Gratuit (2 imports/mois, pas de QCM, export à 200 FCFA), Premium (1 000 FCFA/30 jours), Établissement (3 500 FCFA/30 jours) et activation à la carte (200 FCFA par fonctionnalité). Configurez `ALPHAPAY_SECRET_KEY`, `ALPHAPAY_WEBHOOK_SECRET` et `SUPABASE_SERVICE_ROLE_KEY` dans `.env.local`, puis exécutez le schéma `supabase/schema.sql`. Le webhook AlphaPay doit pointer vers `/api/payments/webhook`.
+
+
+## Administration et mobile (2.0.4)
+1. Supabase > SQL Editor : exécuter `supabase/admin.sql`, puis décommenter et lancer la requête « Premier administrateur » avec ton e-mail.
+2. La console est sur `/admin` (aperçu chiffré, utilisateurs avec changement d'offre, tickets). Elle passe uniquement par des fonctions SQL qui vérifient `is_admin`.
+3. Validation par e-mail : Supabase > Authentication > Sign In / Providers > Email > désactiver « Confirm email ».
+4. Sous 850 px, une barre d'onglets façon application s'affiche ; la PWA propose son installation (Android/Chrome) ou une aide (iPhone).
+
+
+## 2.1 : révision, professeur lié au cours, refonte mobile
+1. Supabase > SQL Editor : exécuter `supabase/v2.1.sql` (répétition espacée, historique, cache d'import).
+2. `/review` : cartes à revoir (SM-2), série de jours, objectif quotidien, progression par cours issue des quiz et tests.
+3. Onglet « Professeur IA » dans chaque cours : réponses ancrées dans le cours (mêmes règles d'accès que le professeur IA).
+4. Un fichier déjà importé n'est plus ré-analysé : le cours existant est rouvert, sans quota ni appel IA.
+
+
+## 2.2 : parcours en parties
+- Le résumé s'affiche en parties numérotées ; chaque partie est suivie d'un mini-questionnaire (QCM + question ouverte, avec réponses).
+- Les questionnaires sont générés une seule fois à la première ouverture du résumé (1 appel Gemini), puis enregistrés dans le cours (`content.section_checks`). Les anciens cours sont compatibles. Aucune migration SQL.
+- Bouton « Professeur IA » flottant en bas à gauche, avec saisie vocale (micro) si le navigateur la gère.
+
+
+## 2.3 : navigation latérale
+- Ordinateur : barre latérale violette (Accueil, Réviser, Mon espace, Offres, Paramètres, carte utilisateur avec déconnexion, repli du menu). Mobile : barre d'onglets flottante.
+- Pages de cours : le plan du cours remplace la barre latérale (parties du résumé validées au fil des questionnaires, puis Questions-réponses, Flashcards, Professeur IA, Quiz, Test).
+- Bouton « Demander au prof IA » en bas à droite. Palette et cartes inspirées de Kira.
+
+
+## 2.4 : harmonisation
+- 5 destinations : Accueil, Réviser, Organiser (ex-Mon espace), Offres (offres + catalogue + achats à l'unité), Compte. Anciennes adresses redirigées (/workspace, /features).
+- Un seul professeur IA (bouton flottant, ancré dans le cours quand on est dans un cours). Une seule progression (page Réviser).
+- Vocabulaire : « Gratuit », « Cours », « Quiz » (correction immédiate), « Test » (chronométré).
+- Design system unique blanc + bleu (un seul jeu de variables), jeu d'icônes unique (components/Icon.js).
+- Règles de plan et de quota communes : lib/access.js.

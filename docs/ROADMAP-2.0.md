@@ -4,7 +4,7 @@
 RévisIA est un espace d'apprentissage assisté par IA : importer ses supports, comprendre les notions, réviser, s'organiser et mesurer ses progrès. Le fournisseur IA est Google Gemini via Google AI Studio. Le modèle est choisi dans `.env.local` et n'est pas figé dans le code.
 
 ## Répartition des offres
-- **Gratuit** : 2 imports de cours par mois, sans quiz ni test.
+- **Gratuit** : 2 imports de cours par mois, aucun QCM inclus, export de cours à 200 FCFA par export; activation d’une fonctionnalité à l’unité à 200 FCFA.
 - **Premium** : 1 000 FCFA / 30 jours, accès à toutes les fonctionnalités du catalogue.
 - **Établissement** : classes, enseignants, élèves, devoirs, évaluations et rapports. Les tables de base sont préparées, mais les workflows complets d'établissement ne sont pas encore exposés dans l'interface.
 
@@ -15,14 +15,14 @@ Le plan est lu depuis `profiles` et ne doit jamais être modifié depuis le navi
 - Import et analyse de documents via Gemini sur l'API existante (PDF et images transmis en multimodal; DOCX/PPTX extraits en texte).
 - Résumés, Q/R, flashcards et quiz générés dans la page de cours existante.
 - Catalogue des 70 fonctionnalités et affichage des niveaux d'offre.
-- Page Organiser `/organize` : notes persistées, tâches/objectif persistés, séances planifiées, minuteur Pomodoro, indicateurs personnels.
+- Espace de travail `/workspace` : notes persistées, tâches/objectif persistés, séances planifiées, minuteur Pomodoro, indicateurs personnels.
 - Professeur IA Gemini `/api/tutor`, réservé côté serveur à Premium/Établissement et plafonné par quota applicatif.
 - Synthèse vocale du navigateur pour lire la réponse du professeur IA (selon compatibilité du navigateur).
-- Offres Gratuit/Premium/Établissement et documentation du palier gratuit Gemini.
+- Offres Free/Premium/Établissement et documentation du palier gratuit Gemini.
 - Schéma SQL pour les profils, abonnements, notes, tâches, groupes, planning, classes, devoirs, partages, usage IA et tickets support, avec RLS de base.
 
 ## Catalogue de 70 fonctionnalités
-Le catalogue est défini dans `lib/features.js` et présenté dans `/pricing`. Il décrit la cible produit; les fonctions non listées comme utilisables ci-dessus sont des modules planifiés/verrouillés et ne doivent pas être présentées comme déjà livrées.
+Le catalogue est défini dans `lib/features.js` et présenté dans `/features`. Il décrit la cible produit; les fonctions non listées comme utilisables ci-dessus sont des modules planifiés/verrouillés et ne doivent pas être présentées comme déjà livrées.
 
 ## 40 améliorations — suivi
 Les améliorations sont documentées dans la section ci-dessous. Une amélioration de sécurité inscrite dans le plan ne remplace pas un audit de sécurité. Les sauvegardes doivent être configurées dans le projet Supabase et testées indépendamment.

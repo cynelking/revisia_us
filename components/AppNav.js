@@ -5,26 +5,20 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
-import { useDesktop } from '@/lib/useDesktop';
-import { PLANS, planOf } from '@/lib/plans';
 import Icon from '@/components/Icon';
 
-// Cinq destinations, une seule navigation rendue à la fois :
-// barre latérale sur ordinateur (hors cours, où le plan du cours la remplace), barre d’onglets sur mobile.
-const DESTINATIONS = [
-  ['/', 'Accueil', 'home'],
-  ['/review', 'Réviser', 'review'],
-  ['/organize', 'Organiser', 'organize'],
-  ['/pricing', 'Offres', 'offers'],
-  ['/profile', 'Compte', 'account']
-];
+// 5 destinations, un seul vocabulaire : Accueil, Réviser, Organiser, Offres, Compte.
+const MAIN = [['/', 'Accueil', 'home'], ['/review', 'Réviser', 'layers'], ['/organiser', 'Organiser', 'calendar'], ['/pricing', 'Offres', 'sparkles']];
+const ACCOUNT = ['/profile', 'Compte', 'settings'];
+const PLAN = { free: 'Gratuit', premium: 'Premium', school: 'Établissement' };
 
+// Ordinateur : barre latérale. Mobile : barre d’onglets flottante. Dans un cours, le plan du cours remplace la barre latérale.
 export default function AppNav() {
   const session = useSession();
-  const desktop = useDesktop();
   const path = usePathname() || '/';
   const uid = session?.user?.id;
-  const inCourse = path.startsWith('/course/');
+  const isCourse = /^\/course\//.test(path);
+  const [admin, setAdmin] = useState(false);
   const [profile, setProfile] = useState(null);
   const [due, setDue] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -32,8 +26,10 @@ export default function AppNav() {
   const [iosHint, setIosHint] = useState(false);
 
   useEffect(() => {
-    if (!uid) { setProfile(null); return; }
-    getSupabase().from('profiles').select('display_name,plan,subscription_status,subscription_ends_at,is_admin').eq('id', uid).maybeSingle().then(({ data }) => setProfile(data));
+    if (!uid) { setAdmin(false); setProfile(null); return; }
+    const sb = getSupabase();
+    sb.from('profiles').select('display_name,plan').eq('id', uid).maybeSingle().then(({ data }) => setProfile(data));
+    sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle().then(({ data }) => setAdmin(!!data?.is_admin));
   }, [uid]);
 
   useEffect(() => {
@@ -42,19 +38,16 @@ export default function AppNav() {
   }, [uid, path]);
 
   useEffect(() => { setCollapsed(localStorage.getItem('sidebar-collapsed') === '1'); }, []);
-
   useEffect(() => {
-    const body = document.body.classList;
-    body.toggle('has-sidebar', !!uid && desktop && !inCourse);
-    body.toggle('sidebar-collapsed', collapsed);
-    body.toggle('has-tabbar', !!uid && !desktop);
-    return () => body.remove('has-sidebar', 'sidebar-collapsed', 'has-tabbar');
-  }, [uid, desktop, inCourse, collapsed]);
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    document.body.classList.toggle('has-sidebar', !!uid && !isCourse);
+    return () => document.body.classList.remove('has-sidebar', 'sidebar-collapsed');
+  }, [collapsed, uid, isCourse]);
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    if (standalone || localStorage.getItem('install-dismissed')) return undefined;
-    const onPrompt = event => { event.preventDefault(); setInstall(event); };
+    if (standalone || localStorage.getItem('install-dismissed')) return;
+    const onPrompt = e => { e.preventDefault(); setInstall(e); };
     window.addEventListener('beforeinstallprompt', onPrompt);
     if (/iphone|ipad|ipod/i.test(navigator.userAgent)) setIosHint(true);
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
@@ -65,30 +58,38 @@ export default function AppNav() {
   function toggle() { const next = !collapsed; setCollapsed(next); localStorage.setItem('sidebar-collapsed', next ? '1' : '0'); }
 
   if (!uid) return null;
-  const items = profile?.is_admin ? [...DESTINATIONS, ['/admin', 'Admin', 'admin']] : DESTINATIONS;
-  const active = href => (href === '/' ? path === '/' || inCourse : path === href || path.startsWith(`${href}/`));
+  const active = href => path === href || (href !== '/' && path.startsWith(href));
   const badge = href => (href === '/review' && due > 0 ? <i className="nav-badge">{due > 99 ? '99+' : due}</i> : null);
+  const side = admin ? [...MAIN, ['/admin', 'Administration', 'shield']] : MAIN;
+  const tabs = [...MAIN, ...(admin ? [['/admin', 'Admin', 'shield']] : []), ACCOUNT];
   const name = profile?.display_name || session.user.user_metadata?.full_name || (session.user.email || '').split('@')[0];
+  const plan = profile?.plan || 'free';
 
   return (
     <>
-      {desktop && !inCourse && (
-        <aside className="app-sidebar" aria-label="Navigation">
+      {!isCourse && (
+        <aside className="app-sidebar" aria-label="Navigation latérale">
           <Link href="/" className="side-brand"><span className="brand-mark">R</span><b>RévisIA</b></Link>
           <nav className="side-nav">
-            {items.map(([href, label, icon]) => (
+            {side.map(([href, label, icon]) => (
               <Link key={href} href={href} title={label} className={`side-item${active(href) ? ' active' : ''}`}>
-                <span className="side-icon"><Icon name={icon} />{badge(href)}</span><span className="side-label">{label}</span>
+                <span className="side-icon"><Icon name={icon} size={20} />{badge(href)}</span><span className="side-label">{label}</span>
               </Link>
             ))}
           </nav>
           <div className="side-bottom">
+            {plan === 'free' && (
+              <Link href="/pricing" className="side-upsell"><b>Passer à Premium</b><small>Toutes les fonctionnalités · 1 000 FCFA / mois</small></Link>
+            )}
+            <Link href={ACCOUNT[0]} title={ACCOUNT[1]} className={`side-item${active(ACCOUNT[0]) ? ' active' : ''}`}>
+              <span className="side-icon"><Icon name={ACCOUNT[2]} size={20} /></span><span className="side-label">{ACCOUNT[1]}</span>
+            </Link>
             <div className="side-user">
-              <Link href="/profile" className="side-avatar" aria-label="Mon compte">{(name[0] || 'R').toUpperCase()}</Link>
-              <div className="side-who"><b>{name}</b><small>{PLANS[planOf(profile)]}</small></div>
-              <button type="button" className="side-btn side-out" onClick={() => getSupabase().auth.signOut()} aria-label="Se déconnecter" title="Se déconnecter"><Icon name="logout" size={18} /></button>
+              <Link href={ACCOUNT[0]} className="side-avatar" aria-label="Mon compte">{(name[0] || 'R').toUpperCase()}</Link>
+              <div className="side-who"><b>{name}</b><small>{PLAN[plan] || 'Gratuit'}</small></div>
+              <button type="button" className="side-out" onClick={() => getSupabase().auth.signOut()} aria-label="Se déconnecter" title="Se déconnecter"><Icon name="logout" size={18} /></button>
             </div>
-            <button type="button" className="side-btn side-collapse" onClick={toggle} aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}><Icon name={collapsed ? 'expand' : 'collapse'} size={18} /></button>
+            <button type="button" className="side-collapse" onClick={toggle} aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}><Icon name={collapsed ? 'chevR' : 'chevL'} size={18} /></button>
           </div>
         </aside>
       )}
@@ -101,15 +102,13 @@ export default function AppNav() {
         </div>
       )}
 
-      {!desktop && (
-        <nav className="tabbar" aria-label="Navigation">
-          {items.map(([href, label, icon]) => (
-            <Link key={href} href={href} onClick={() => navigator.vibrate?.(8)} className={active(href) ? 'active' : ''}>
-              <span className="tab-icon"><Icon name={icon} size={22} />{badge(href)}</span>{label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <nav className="app-nav" aria-label="Navigation principale">
+        {tabs.map(([href, label, icon]) => (
+          <Link key={href} href={href} onClick={() => navigator.vibrate?.(8)} className={active(href) ? 'active' : ''}>
+            <span><Icon name={icon} size={22} />{badge(href)}</span>{label}
+          </Link>
+        ))}
+      </nav>
     </>
   );
 }

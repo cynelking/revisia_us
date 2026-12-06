@@ -38,7 +38,7 @@ function Check({ item, index, onDone }) {
         : !shown && <button type="button" className="btn secondary small" onClick={() => setShown(true)}>Voir la réponse</button>}
       {revealed && (
         <div className={`check-answer${mcq && !right ? ' wrong' : ''}`} role="status">
-          {mcq ? <strong><Icon name={right ? 'success' : 'error'} size={16} /> {right ? 'Bonne réponse. ' : `La bonne réponse : ${item.answer}. `}</strong> : <strong>Réponse : {item.answer} </strong>}
+          {mcq ? (right ? <><Icon name="check" size={16} /> Bonne réponse. </> : <><Icon name="x" size={16} /> {`La bonne réponse : ${item.answer}. `}</>) : <strong>Réponse : {item.answer} </strong>}
           {item.explanation}
         </div>
       )}
@@ -76,7 +76,7 @@ export default function LessonSummary({ courseId, content, token }) {
     } catch {}
   }, [answered, checks, courseId]);
 
-  if (!sections.length) return <div className="surface panel"><p className="muted">Aucun résumé disponible pour ce cours.</p></div>;
+  if (!sections.length) return <div className="surface panel"><p className="muted">Aucun résumé disponible.</p></div>;
   return (
     <div className="lesson">
       {sections.map((s, i) => {
@@ -87,7 +87,7 @@ export default function LessonSummary({ courseId, content, token }) {
             <div className="lesson-body"><Body text={s.body} /></div>
             {(!checks || items.length > 0) && (
               <aside className="check-pod" aria-label={`Questionnaire de la partie ${i + 1}`}>
-                <div className="check-head"><Icon name="quiz" size={18} /><b>Vérifie ta compréhension</b></div>
+                <div className="check-head"><Icon name="target" size={18} /><b>Vérifie ta compréhension</b></div>
                 {checks
                   ? items.map((c, k) => <Check key={k} item={c} index={k} onDone={() => setAnswered(p => ({ ...p, [i]: [...new Set([...(p[i] || []), k])] }))} />)
                   : error ? <p className="muted">{error}</p> : <div className="skeleton-lines" aria-busy="true"><i /><i /><i /></div>}

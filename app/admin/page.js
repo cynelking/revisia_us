@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
-import { PLANS } from '@/lib/plans';
-import PageHeader from '@/components/PageHeader';
 
+const PLANS = { free: 'Gratuit', premium: 'Premium', school: 'Établissement' };
 const STATUS = { open: 'Ouvert', in_progress: 'En cours', closed: 'Clos' };
 const STATS = [
   ['users', 'Utilisateurs'], ['premium', 'Premium'], ['school', 'Établissements'], ['courses', 'Cours importés'],
@@ -68,7 +67,11 @@ export default function AdminPage() {
 
   return (
     <main className="shell">
-      <PageHeader title="Administration" />
+      <header className="topbar">
+        <Link href="/" className="brand"><span className="brand-mark">R</span>RévisIA</Link>
+        <div className="top-actions"><span className="plan-pill">Administration</span></div>
+      </header>
+      <h1>Administration</h1>
       <nav className="tabs" aria-label="Sections d’administration">
         {[['overview', 'Aperçu'], ['users', 'Utilisateurs'], ['tickets', `Tickets (${stats.open_tickets || 0})`]].map(([id, label]) => (
           <button key={id} className={`tab${tab === id ? ' active' : ''}`} onClick={() => { setTab(id); setMsg(''); }}>{label}</button>
