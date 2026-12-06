@@ -8,11 +8,11 @@ export const metadata = {
   manifest: '/manifest.json',
   applicationName: 'RévisIA',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'RévisIA' },
-  icons: { icon: '/icon-192.png', apple: '/icon-192.png' }
+  icons: { icon: [{ url: '/favicon.png', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' }
 };
 
 export const viewport = {
-  themeColor: '#1f63e6',
+  themeColor: '#0a5cf5',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import Logo from '@/components/Logo';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 
 function Brand() {
-  return <div className="brand"><span className="brand-mark">R</span><span>RévisIA</span></div>;
+  return <div className="brand"><Logo height={44} /></div>;
 }
 
 function Auth() {
@@ -42,7 +43,7 @@ function Auth() {
     <div className="auth-wrap">
       <section className="surface auth-card">
         <Brand />
-        <h1>{mode === 'login' ? 'Bon retour.' : 'Créer votre compte.'}</h1>
+        <h1>{mode === 'login' ? <>Bon <mark className="hl">retour</mark>.</> : <>Créer votre <mark className="hl">compte</mark>.</>}</h1>
         <p>Centralisez vos cours et transformez-les en outils de révision personnalisés.</p>
         <form onSubmit={submit}>
           <div className="field">
@@ -147,7 +148,7 @@ export default function Home() {
       <section className="greeting">
         <span className="greeting-avatar" aria-hidden="true">{(session.user.email || 'R')[0].toUpperCase()}</span>
         <div>
-          <h1>{new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'}, {(session.user.email || '').split('@')[0]}</h1>
+          <h1><mark className="hl">{new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'}</mark>, {(session.user.email || '').split('@')[0]}</h1>
           <p className="muted">Reprends où tu t’étais arrêté ou importe un nouveau cours.</p>
         </div>
       </section>

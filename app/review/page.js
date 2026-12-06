@@ -87,7 +87,7 @@ export default function ReviewPage() {
   const streak = data.streak + (!data.activeToday && done > 0 ? 1 : 0);
   return (
     <main className="shell">
-      <h1>Réviser</h1>
+      <h1><mark className="hl">Réviser</mark></h1>
       <p className="muted">Chaque carte revient juste avant que tu risques de l’oublier : c’est la répétition espacée.</p>
       {error && <p className="notice error" role="alert">{error}</p>}
 

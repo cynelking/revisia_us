@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import Logo from '@/components/Logo';
 
 const PLANS = { free: 'Gratuit', premium: 'Premium', school: 'Établissement' };
 const STATUS = { open: 'Ouvert', in_progress: 'En cours', closed: 'Clos' };
@@ -68,7 +69,7 @@ export default function AdminPage() {
   return (
     <main className="shell">
       <header className="topbar">
-        <Link href="/" className="brand"><span className="brand-mark">R</span>RévisIA</Link>
+        <Link href="/" className="brand" aria-label="RévisIA, accueil"><Logo height={36} /></Link>
         <div className="top-actions"><span className="plan-pill">Administration</span></div>
       </header>
       <h1>Administration</h1>

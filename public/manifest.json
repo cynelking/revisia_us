@@ -6,7 +6,7 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#1f63e6",
+  "theme_color": "#0a5cf5",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -18,7 +18,13 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "id": "/",
@@ -50,7 +56,7 @@
     },
     {
       "name": "Mon espace",
-      "url": "/workspace",
+      "url": "/organiser",
       "icons": [
         {
           "src": "/icon-192.png",

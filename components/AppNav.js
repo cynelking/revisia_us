@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import Icon from '@/components/Icon';
+import Logo from '@/components/Logo';
 
 // 5 destinations, un seul vocabulaire : Accueil, Réviser, Organiser, Offres, Compte.
 const MAIN = [['/', 'Accueil', 'home'], ['/review', 'Réviser', 'layers'], ['/organiser', 'Organiser', 'calendar'], ['/pricing', 'Offres', 'sparkles']];
@@ -69,7 +70,7 @@ export default function AppNav() {
     <>
       {!isCourse && (
         <aside className="app-sidebar" aria-label="Navigation latérale">
-          <Link href="/" className="side-brand"><span className="brand-mark">R</span><b>RévisIA</b></Link>
+          <Link href="/" className="side-brand" aria-label="RévisIA, accueil"><Logo height={34} className="logo-expanded" /><Logo variant="mark" height={34} className="logo-compact" /></Link>
           <nav className="side-nav">
             {side.map(([href, label, icon]) => (
               <Link key={href} href={href} title={label} className={`side-item${active(href) ? ' active' : ''}`}>
