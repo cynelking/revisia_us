@@ -9,6 +9,8 @@ import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 
+const MAX_UPLOAD_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB) || 45;
+
 function Brand() {
   return <div className="brand"><Logo height={44} /></div>;
 }
@@ -107,8 +109,8 @@ export default function Home() {
       setError('Format non pris en charge. Utilisez un fichier PDF, DOCX, PPTX ou une image JPG, PNG, WEBP.');
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setError('Le fichier dépasse la limite de 4 Mo.');
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setError(`Le fichier dépasse la limite de ${MAX_UPLOAD_MB} Mo.`);
       return;
     }
 
@@ -171,7 +173,7 @@ export default function Home() {
           <span className="upload-icon">{busy ? <span className="spinner" style={{ borderColor: '#1f63e666', borderTopColor: '#1f63e6' }} /> : <Icon name="upload" size={22} />}</span>
           <strong>{busy ? 'Analyse de votre document…' : 'Ajoutez un support de cours'}</strong>
           <small>Glissez-déposez un fichier ici ou cliquez pour parcourir votre appareil.</small>
-          <small>PDF, Word, PowerPoint ou image · 4 Mo maximum</small>
+          <small>PDF, Word, PowerPoint ou image · {MAX_UPLOAD_MB} Mo maximum</small>
           <input ref={inputRef} className="file-input" type="file" accept=".pdf,.docx,.pptx,.jpg,.jpeg,.png,.webp,.gif" disabled={busy} onChange={e => upload(e.target.files?.[0])} />
         </label>
         <p className="notice" role="note">Confidentialité : RévisIA utilise le palier gratuit de Gemini. Selon les conditions Google du palier gratuit, les contenus envoyés peuvent être utilisés pour améliorer les produits Google. N’importez aucun document confidentiel ou contenant des données personnelles sensibles.</p>

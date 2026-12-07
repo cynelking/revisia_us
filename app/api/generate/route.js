@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import mammoth from 'mammoth';
 import JSZip from 'jszip';
 import { authFrom } from '@/lib/supabase';
-import { gemini } from '@/lib/gemini';
+import { gemini, geminiUploadFile } from '@/lib/gemini';
 import { activePlan as resolvePlan, FREE_IMPORTS_PER_MONTH } from '@/lib/access';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const SYSTEM_PROMPT = `Tu es un assistant pédagogique rigoureux. Analyse uniquement le contenu du cours transmis et réponds avec un JSON valide, sans Markdown autour.
 Structure obligatoire :
@@ -57,13 +57,14 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Aucun fichier reçu.' }, { status: 400 });
     }
 
-    const maxBytes = (Number(process.env.MAX_UPLOAD_MB) || 4) * 1024 * 1024;
+    const maxBytes = (Number(process.env.MAX_UPLOAD_MB) || 45) * 1024 * 1024;
     if (file.size <= 0 || file.size > maxBytes) {
       return NextResponse.json({ error: `Le fichier doit peser entre 1 octet et ${Math.round(maxBytes / 1024 / 1024)} Mo.` }, { status: 413 });
     }
 
     // Cache d'import : même fichier déjà analysé = même cours, sans quota ni appel IA.
-    const sourceHash = createHash('sha256').update(Buffer.from(await file.arrayBuffer())).digest('hex');
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const sourceHash = createHash('sha256').update(buffer).digest('hex');
     const { data: existing } = await sb.from('courses').select('id').eq('source_hash', sourceHash).limit(1).maybeSingle();
     if (existing) return NextResponse.json({ id: existing.id, cached: true }, { status: 200 });
     const since = new Date();
@@ -84,13 +85,15 @@ export async function POST(request) {
         : `Votre quota mensuel de ${monthlyLimit} imports est atteint.` }, { status: 402 });
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const filename = String(file.name || 'document').toLowerCase();
     const mime = String(file.type || '');
     let content;
 
     if (filename.endsWith('.pdf') && mime === 'application/pdf') {
-      content = [{ inline_data: { mime_type: 'application/pdf', data: buffer.toString('base64') } }];
+      // Au-delà de ~15 Mo, l'API Files évite d'envoyer un énorme corps base64 dans la requête.
+      content = buffer.length > 15 * 1024 * 1024
+        ? [await geminiUploadFile(buffer, 'application/pdf', file.name)]
+        : [{ inline_data: { mime_type: 'application/pdf', data: buffer.toString('base64') } }];
     } else if (filename.endsWith('.docx')) {
       const result = await mammoth.extractRawText({ buffer });
       if (!result.value.trim()) throw new Error('Aucun texte exploitable dans ce document Word.');
@@ -106,7 +109,7 @@ export async function POST(request) {
     }
 
     content.push({ text: 'Analyse ce support de cours et génère les données pédagogiques demandées.' });
-    const generated = await gemini(content, SYSTEM_PROMPT, 12000);
+    const generated = await gemini(content, SYSTEM_PROMPT, 12000, { timeoutMs: 280000 });
     if (!generated.summary || !Array.isArray(generated.questions) || !generated.questions.length) {
       throw new Error('Le contenu généré est incomplet. Réessayez avec un document plus lisible.');
     }

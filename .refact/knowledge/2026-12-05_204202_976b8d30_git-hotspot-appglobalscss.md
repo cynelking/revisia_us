@@ -6,7 +6,7 @@ tags:
 - git
 - hotspot
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-07
 filenames:
 - app/globals.css
 links: []
@@ -14,7 +14,7 @@ kind: code
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-12-06
+review_after: 2026-12-07
 source_chat_id: null
 created_at: 2026-12-05T20:42:02.588474800+00:00
 summary: null

@@ -7,7 +7,9 @@ RévisIA utilise l'API Gemini via l'API REST `generateContent` afin de ne pas aj
 - `GEMINI_API_KEY` : clé créée dans Google AI Studio.
 - `GEMINI_MODEL` : identifiant exact d'un modèle Flash ou Flash-Lite marqué « Free of charge » dans le compte AI Studio utilisé.
 
-Le projet ne fixe volontairement pas d'identifiant de modèle par défaut. Les modèles et leurs conditions de disponibilité évoluent ; copier l'identifiant actuellement affiché dans AI Studio.
+Par défaut, l'app utilise `gemini-3.5-flash-lite` (palier gratuit à la date de rédaction). Les identifiants `gemini-1.x` et `gemini-2.x` sont retirés et automatiquement remplacés. Les modèles évoluent : vérifiez l'identifiant dans AI Studio.
+
+Les paramètres d'échantillonnage (`temperature`, `top_p`, `top_k`) sont dépréciés et ne sont plus envoyés.
 
 ## Types de fichiers
 
@@ -24,7 +26,7 @@ Les limites de génération de RévisIA sont configurées séparément des quota
 
 - Gratuit : 2 imports de cours par mois (règle commerciale RévisIA).
 - Premium / Établissement : imports non plafonnés par la règle commerciale de RévisIA, sous réserve des quotas du fournisseur Gemini.
-- Taille maximale : `MAX_UPLOAD_MB` (4 Mo par défaut).
+- Taille maximale : `MAX_UPLOAD_MB` (45 Mo par défaut ; `NEXT_PUBLIC_MAX_UPLOAD_MB` pour l'affichage côté navigateur). Les PDF de plus de 15 Mo passent par l'API Files de Gemini.
 
 Ces limites internes ne garantissent pas la disponibilité du palier Google. Les limites RPM/TPM/RPD peuvent être atteintes avant le quota RévisIA.
 
