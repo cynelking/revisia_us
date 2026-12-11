@@ -6,7 +6,7 @@ tags:
 - git
 - pattern
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 filenames:
 - .refact/buddy/memory_ops.jsonl
 - components/AppNav.js
@@ -15,7 +15,7 @@ kind: pattern
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-12-07
+review_after: 2026-12-08
 source_chat_id: null
 created_at: 2026-12-07T00:11:57.746635300+00:00
 summary: null
