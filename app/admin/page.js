@@ -22,6 +22,11 @@ export default function AdminPage() {
   const [stats, setStats] = useState({});
   const [users, setUsers] = useState([]);
   const [tickets, setTickets] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcementMessage, setAnnouncementMessage] = useState('');
+  const [announcementKind, setAnnouncementKind] = useState('info');
+  const [publishing, setPublishing] = useState(false);
   const [search, setSearch] = useState('');
   const [msg, setMsg] = useState('');
 
@@ -31,10 +36,11 @@ export default function AdminPage() {
     if (s.error) { setAllowed(false); return; }
     setAllowed(true);
     setStats(s.data || {});
-    const [u, t] = await Promise.all([sb.rpc('admin_users', { p_search: q, p_limit: 100 }), sb.rpc('admin_tickets')]);
-    if (u.error || t.error) setMsg((u.error || t.error).message);
+    const [u, t, a] = await Promise.all([sb.rpc('admin_users', { p_search: q, p_limit: 100 }), sb.rpc('admin_tickets'), sb.rpc('admin_announcements')]);
+    if (u.error || t.error || a.error) setMsg((u.error || t.error || a.error).message);
     setUsers(u.data || []);
     setTickets(t.data || []);
+    setAnnouncements(a.data || []);
   }, []);
 
   useEffect(() => { if (uid) load(); }, [uid, load]);
@@ -44,6 +50,23 @@ export default function AdminPage() {
     if (error) return setMsg(error.message);
     setUsers(users.map(u => (u.id === id ? { ...u, plan } : u)));
     setMsg(plan === 'free' ? 'Utilisateur repassé en Gratuit.' : 'Offre activée pour 30 jours.');
+  }
+
+  async function publishAnnouncement(event) {
+    event.preventDefault();
+    setPublishing(true);
+    const { error } = await getSupabase().rpc('admin_publish_announcement', { p_title: announcementTitle.trim(), p_message: announcementMessage.trim(), p_kind: announcementKind });
+    setPublishing(false);
+    if (error) return setMsg(error.message);
+    setAnnouncementTitle(''); setAnnouncementMessage(''); setMsg('Annonce publiée : elle est maintenant visible par tous les utilisateurs connectés.');
+    load(search.trim());
+  }
+
+  async function toggleAnnouncement(id, active) {
+    const { error } = await getSupabase().rpc('admin_toggle_announcement', { p_id: id, p_active: active });
+    if (error) return setMsg(error.message);
+    setAnnouncements(old => old.map(item => item.id === id ? { ...item, is_active: active } : item));
+    setMsg(active ? 'Annonce réactivée.' : 'Annonce masquée pour les utilisateurs.');
   }
 
   async function changeTicket(id, status) {
@@ -74,7 +97,7 @@ export default function AdminPage() {
       </header>
       <h1>Administration</h1>
       <nav className="tabs" aria-label="Sections d’administration">
-        {[['overview', 'Aperçu'], ['users', 'Utilisateurs'], ['tickets', `Tickets (${stats.open_tickets || 0})`]].map(([id, label]) => (
+        {[['overview', 'Aperçu'], ['users', 'Utilisateurs'], ['tickets', `Tickets (${stats.open_tickets || 0})`], ['announcements', 'Annonces']].map(([id, label]) => (
           <button key={id} className={`tab${tab === id ? ' active' : ''}`} onClick={() => { setTab(id); setMsg(''); }}>{label}</button>
         ))}
       </nav>
@@ -106,6 +129,22 @@ export default function AdminPage() {
             </div>
           ))}
           {!users.length && <p className="muted">Aucun utilisateur trouvé.</p>}
+        </section>
+      )}
+
+      {tab === 'announcements' && (
+        <section className="admin-announcements">
+          <form className="surface panel announcement-form" onSubmit={publishAnnouncement}>
+            <div><span className="eyebrow">Communication globale</span><h2>Envoyer une annonce</h2><p className="muted">Le message sera affiché dans l’espace de tous les utilisateurs connectés.</p></div>
+            <label className="field"><span>Titre de l’annonce</span><input className="input" maxLength={120} required minLength={3} value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} placeholder="Ex. Nouvelle fonctionnalité disponible" /></label>
+            <label className="field"><span>Message</span><textarea className="input textarea" rows={4} maxLength={2000} required minLength={3} value={announcementMessage} onChange={e => setAnnouncementMessage(e.target.value)} placeholder="Rédigez votre message pour les utilisateurs…" /></label>
+            <label className="field"><span>Type d’annonce</span><select className="input" value={announcementKind} onChange={e => setAnnouncementKind(e.target.value)}><option value="info">Information</option><option value="success">Bonne nouvelle</option><option value="warning">Avertissement</option><option value="urgent">Important</option></select></label>
+            <button className="btn" disabled={publishing}>{publishing ? 'Publication…' : 'Publier pour tous les utilisateurs'}</button>
+          </form>
+          <section className="surface panel"><div className="section-head"><div><h2>Annonces publiées</h2><p>Gérez les annonces visibles dans l’application.</p></div></div>
+            {announcements.map(a => <article className="admin-row announcement-admin-row" key={a.id}><div><strong>{a.title}</strong><small className="muted">{fmt(a.created_at)} · {a.kind} · {a.is_active ? 'Visible' : 'Masquée'}</small><p>{a.message}</p></div><button className={`btn small ${a.is_active ? 'secondary' : ''}`} onClick={() => toggleAnnouncement(a.id, !a.is_active)}>{a.is_active ? 'Masquer' : 'Réactiver'}</button></article>)}
+            {!announcements.length && <p className="muted">Aucune annonce pour le moment.</p>}
+          </section>
         </section>
       )}
 

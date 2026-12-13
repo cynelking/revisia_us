@@ -1,6 +1,7 @@
 import './globals.css';
 import AppNav from '@/components/AppNav';
 import GlobalTutor from '@/components/GlobalTutor';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 
 export const metadata = {
   title: 'RévisIA 2.0 — Apprenez plus intelligemment',
@@ -22,6 +23,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="fr">
       <body>
+        <AnnouncementBanner />
         {children}
         <AppNav />
         <GlobalTutor />

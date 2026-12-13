@@ -125,3 +125,9 @@ La route `/v2` regroupe les options 12 à 52 demandées : apprentissage, gamific
 Les prototypes interactifs disponibles dans cette archive comprennent notamment les flashcards locales avec répétition, lecture vocale du texte, extraction en trois longueurs, dictée vocale selon le navigateur, roue quotidienne, points locaux, liste de tâches, minuteur Pomodoro, calculateur de moyenne pondérée, mode sombre, économie d'effets visuels et impression.
 
 **Important :** les ligues et récompenses de `/v2` sont un prototype local (stockage du navigateur), pas un classement multi-utilisateur ni un crédit monétaire. Le duel en direct, les rappels WhatsApp/SMS, le traducteur Ewe/Mina/Kabye, la mémoire pédagogique IA, les anciens sujets officiels, les petites annonces, le mentorat, les événements, les paiements/parrainages et les abonnements écoles nécessitent encore des services serveur, des contenus vérifiés ou des intégrations externes. Les options sont affichées dans le catalogue avec leur état réel pour éviter de les présenter comme déjà opérationnelles.
+
+## RévisIA 2.7 — annonces et disponibilité IA
+
+- **IA résiliente :** bascule automatique entre plusieurs modèles Gemini texte en cas de surcharge temporaire, avec temporisation et nouvelle tentative limitée. Voir `docs/GEMINI-FREE-TIER.md`.
+- **Annonces globales :** exécuter le fichier `supabase/admin.sql` mis à jour dans Supabase SQL Editor. L'administrateur peut ensuite publier et gérer des annonces depuis Administration → Annonces ; les annonces actives s'affichent pour les utilisateurs connectés.
+- **Modèles de secours :** `GEMINI_MODEL` et `GEMINI_FALLBACK_MODELS` dans `.env.local`. Les quotas gratuits ne sont pas mutualisés et ne garantissent pas une disponibilité continue.

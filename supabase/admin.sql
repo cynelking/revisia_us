@@ -85,3 +85,53 @@ grant execute on function public.is_admin(), public.admin_stats(), public.admin_
 
 -- Optionnel, après avoir désactivé « Confirm email » : valider les comptes déjà créés mais non confirmés.
 -- update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
+
+-- Annonces globales : seuls les administrateurs peuvent publier ou modifier une annonce.
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 3 and 120),
+  message text not null check (char_length(message) between 3 and 2000),
+  kind text not null default 'info' check (kind in ('info','success','warning','urgent')),
+  is_active boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists announcements_active_created_idx on public.announcements(is_active, created_at desc);
+alter table public.announcements enable row level security;
+revoke all on public.announcements from anon, authenticated;
+grant select on public.announcements to authenticated;
+drop policy if exists "authenticated users read active announcements" on public.announcements;
+create policy "authenticated users read active announcements" on public.announcements
+  for select to authenticated using (is_active = true);
+
+create or replace function public.admin_announcements()
+returns table(id uuid, title text, message text, kind text, is_active boolean, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  return query select a.id, a.title, a.message, a.kind, a.is_active, a.created_at
+    from public.announcements a order by a.created_at desc limit 100;
+end $$;
+
+create or replace function public.admin_publish_announcement(p_title text, p_message text, p_kind text default 'info')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare new_id uuid;
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if char_length(trim(p_title)) not between 3 and 120 then raise exception 'invalid title'; end if;
+  if char_length(trim(p_message)) not between 3 and 2000 then raise exception 'invalid message'; end if;
+  if p_kind not in ('info','success','warning','urgent') then raise exception 'invalid kind'; end if;
+  insert into public.announcements(title, message, kind, created_by)
+  values (trim(p_title), trim(p_message), p_kind, auth.uid()) returning id into new_id;
+  return new_id;
+end $$;
+
+create or replace function public.admin_toggle_announcement(p_id uuid, p_active boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.announcements set is_active = p_active where id = p_id;
+end $$;
+
+revoke all on function public.admin_announcements(), public.admin_publish_announcement(text,text,text), public.admin_toggle_announcement(uuid,boolean) from public, anon;
+grant execute on function public.admin_announcements(), public.admin_publish_announcement(text,text,text), public.admin_toggle_announcement(uuid,boolean) to authenticated;

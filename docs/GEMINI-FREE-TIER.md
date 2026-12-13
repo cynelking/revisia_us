@@ -40,3 +40,18 @@ La page de tarification Gemini indique que le contenu traité au palier gratuit 
 - pour un déploiement commercial traitant des données privées, réévaluer les conditions du palier payant et les obligations de protection des données.
 
 Référence officielle : https://ai.google.dev/gemini-api/docs/pricing
+
+## Bascule automatique entre modèles (RévisIA 2.7)
+
+RévisIA essaie maintenant plusieurs modèles texte dans l'ordre : `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.6-flash` et `gemini-3.8-flash`. En cas de surcharge temporaire (408, 429 ou 5xx), l'application effectue une courte nouvelle tentative avec temporisation, puis passe au modèle suivant. Les identifiants sont configurables avec `GEMINI_MODEL` et `GEMINI_FALLBACK_MODELS` (liste séparée par des virgules).
+
+**Important :** plusieurs modèles ne signifient pas plusieurs quotas. La disponibilité gratuite, les limites et l'accès à chaque modèle dépendent du projet et peuvent changer. La bascule réduit les interruptions liées à la capacité d'un modèle, mais ne peut pas supprimer les erreurs si le projet a épuisé son quota ou si tous les modèles sont surchargés. Consultez la page Rate limits de Google AI Studio. N'ajoutez jamais une clé API côté navigateur.
+
+Références officielles :
+- https://ai.google.dev/gemini-api/docs/models
+- https://ai.google.dev/gemini-api/docs/troubleshooting
+- https://docs.cloud.google.com/gemini/platform/models/retry-strategy
+
+## Annonces administrateur
+
+Après mise à jour du dépôt SQL `supabase/admin.sql` dans Supabase SQL Editor, l'onglet **Annonces** apparaît dans l'administration. Un administrateur peut publier une information, choisir son niveau (information, bonne nouvelle, avertissement ou important), puis masquer ou réactiver une annonce. Les annonces actives sont visibles dans l'espace de tous les utilisateurs connectés.
