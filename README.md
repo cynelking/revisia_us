@@ -117,3 +117,11 @@ Migration à exécuter dans Supabase > SQL Editor (après schema.sql, admin.sql,
 - **Plan de révision automatique** et **correction de rédaction** : onglets « Plan auto » et « Rédaction » dans Organiser.
 
 Limites connues : les salles en direct reposent sur un code à 6 caractères (pas de canal privé) ; la synthèse vocale dépend des voix installées sur l’appareil.
+
+## Version 2 — espace des nouvelles fonctionnalités
+
+La route `/v2` regroupe les options 12 à 52 demandées : apprentissage, gamification, communauté, IA avancée, organisation, confort et monétisation. Elle est accessible depuis la navigation principale.
+
+Les prototypes interactifs disponibles dans cette archive comprennent notamment les flashcards locales avec répétition, lecture vocale du texte, extraction en trois longueurs, dictée vocale selon le navigateur, roue quotidienne, points locaux, liste de tâches, minuteur Pomodoro, calculateur de moyenne pondérée, mode sombre, économie d'effets visuels et impression.
+
+**Important :** les ligues et récompenses de `/v2` sont un prototype local (stockage du navigateur), pas un classement multi-utilisateur ni un crédit monétaire. Le duel en direct, les rappels WhatsApp/SMS, le traducteur Ewe/Mina/Kabye, la mémoire pédagogique IA, les anciens sujets officiels, les petites annonces, le mentorat, les événements, les paiements/parrainages et les abonnements écoles nécessitent encore des services serveur, des contenus vérifiés ou des intégrations externes. Les options sont affichées dans le catalogue avec leur état réel pour éviter de les présenter comme déjà opérationnelles.

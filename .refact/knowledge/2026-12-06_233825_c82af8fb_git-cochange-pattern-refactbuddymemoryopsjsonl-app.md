@@ -6,7 +6,7 @@ tags:
 - git
 - pattern
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-11
 filenames:
 - .refact/buddy/memory_ops.jsonl
 - app/globals.css
@@ -15,7 +15,7 @@ kind: pattern
 status: proposed
 superseded_by: null
 deprecated_at: null
-review_after: 2026-12-07
+review_after: 2026-12-11
 source_chat_id: null
 created_at: 2026-12-06T23:38:25.090522600+00:00
 summary: null
