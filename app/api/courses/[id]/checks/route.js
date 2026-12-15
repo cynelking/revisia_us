@@ -4,7 +4,7 @@ import { gemini } from '@/lib/gemini';
 import { splitSections } from '@/lib/sections';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const PROMPT = `Tu es un professeur. Le cours est découpé en parties numérotées. Pour CHAQUE partie, écris exactement 2 questions de compréhension, dans la langue du cours : une question à choix multiple (type "mcq", 4 options, "answer" = texte exact d’une option), puis une question ouverte courte (type "open", "answer" = réponse modèle en 1 ou 2 phrases). Chaque question a une "explanation" d’une phrase. Réponds UNIQUEMENT par un JSON : {"sections":[{"checks":[{"type":"mcq","q":"","options":["","","",""],"answer":"","explanation":""},{"type":"open","q":"","answer":"","explanation":""}]}]} avec exactement autant d’entrées que de parties, dans le même ordre.`;
 
@@ -18,7 +18,7 @@ function normalize(list) {
   }).filter(c => c.q && c.answer);
 }
 
-// Génère (une seule fois) les mini-questionnaires de chaque partie du résumé, puis les enregistre dans le cours.
+// Génère (une seule fois) les mini-questionnaires de chaque partie du cours expliqué, puis les enregistre dans le cours.
 export async function POST(request, { params }) {
   try {
     const { id } = await params;
@@ -32,8 +32,8 @@ export async function POST(request, { params }) {
     if (Array.isArray(content.section_checks) && content.section_checks.length === sections.length) {
       return NextResponse.json({ section_checks: content.section_checks });
     }
-    const text = sections.map((s, i) => `### PARTIE ${i + 1} : ${s.title}\n${s.body}`).join('\n\n').slice(0, 24000);
-    const out = await gemini([{ text }], PROMPT, 8000);
+    const text = sections.map((s, i) => `### PARTIE ${i + 1} : ${s.title}\n${s.body}`).join('\n\n').slice(0, 80000);
+    const out = await gemini([{ text }], PROMPT, 20000, { timeoutMs: 110000, attemptMs: 60000 });
     const checks = sections.map((_, i) => normalize(out?.sections?.[i]?.checks));
     const { error } = await sb.from('courses').update({ content: { ...content, section_checks: checks } }).eq('id', id).eq('user_id', user.id);
     if (error) throw error;

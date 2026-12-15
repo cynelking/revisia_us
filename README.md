@@ -37,7 +37,7 @@ Puis ouvrir http://localhost:3000.
 
 ## Pages
 - `/` : authentification, import de cours et bibliothèque.
-- `/course/[id]` : supports générés (résumé, questions, flashcards, quiz et évaluation).
+- `/course/[id]` : supports générés (cours expliqué en entier, questions, flashcards, quiz et évaluation).
 - `/workspace` : notes, objectifs, séances, minuteur, statistiques et professeur IA Premium.
 - `/features` : catalogue des 70 fonctionnalités avec répartition des offres.
 - `/pricing` : offres Freemium, Premium et Établissement.
@@ -131,3 +131,18 @@ Les prototypes interactifs disponibles dans cette archive comprennent notamment 
 - **IA résiliente :** bascule automatique entre plusieurs modèles Gemini texte en cas de surcharge temporaire, avec temporisation et nouvelle tentative limitée. Voir `docs/GEMINI-FREE-TIER.md`.
 - **Annonces globales :** exécuter le fichier `supabase/admin.sql` mis à jour dans Supabase SQL Editor. L'administrateur peut ensuite publier et gérer des annonces depuis Administration → Annonces ; les annonces actives s'affichent pour les utilisateurs connectés.
 - **Modèles de secours :** `GEMINI_MODEL` et `GEMINI_FALLBACK_MODELS` dans `.env.local`. Les quotas gratuits ne sont pas mutualisés et ne garantissent pas une disponibilité continue.
+
+## Cours expliqué (remplace le résumé simplifié)
+
+- L'import ne produit plus un résumé court : l'IA explique **tous** les contenus du document, partie par partie (définitions, formules, exemples, démonstrations), dans le champ `content.summary` (marqué `summary_mode: "detailed"`).
+- Deux appels Gemini en parallèle à l'import : le cours expliqué (jusqu'à 60 000 tokens de sortie) et les outils de révision (Q/R, flashcards, questions).
+- `lib/gemini.js` accepte `attemptMs` (délai par tentative) et respecte une échéance globale `timeoutMs`.
+- Le Professeur IA, le solveur d'exercices et les mini-questionnaires lisent désormais un contexte plus long (40 000 / 20 000 / 80 000 caractères).
+- Un fichier déjà importé est reconnu par son empreinte : pour obtenir la nouvelle version d'un ancien cours, supprimez-le puis réimportez le fichier.
+
+## Design sobre (2.9)
+
+- Palette neutre et un seul bleu (`#2563eb`), une seule police (pile système, plus de chargement Google Fonts), coins de 8 à 12 px, aucun dégradé, ombres quasi nulles, pas d'animation de survol.
+- Tout le nouveau style est dans la dernière section de `app/globals.css` (« design sobre et professionnel ») ; elle remplace les couches précédentes sans les supprimer.
+- Navigation ramenée à 5 destinations (Accueil, Réviser, Organiser, Communauté, Offres) ; la page `/v2` existe toujours mais n'est plus dans le menu.
+- Barre d'onglets mobile fixe et plate.

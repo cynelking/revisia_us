@@ -219,7 +219,7 @@ export default function CoursePage() {
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('Résumé');
+  const [tab, setTab] = useState('Cours expliqué');
   const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState('free');
   const [featureIds, setFeatureIds] = useState([]);
@@ -278,7 +278,7 @@ export default function CoursePage() {
   const content = course.content || {};
   const hasFullAccess = ['premium', 'school'].includes(plan);
   const hasQcmAccess = hasFullAccess || featureIds.includes(31);
-  const tabs = ['Résumé', 'Questions-réponses', 'Flashcards', ...(hasQcmAccess ? ['Quiz', 'Test'] : [])];
+  const tabs = ['Cours expliqué', 'Questions-réponses', 'Flashcards', ...(hasQcmAccess ? ['Quiz', 'Test'] : [])];
   async function exportCourse() {
     setPaymentMessage('');
     if (!session?.access_token) { setPaymentMessage('Connectez-vous pour exporter ce cours.'); return; }
@@ -313,7 +313,7 @@ export default function CoursePage() {
       <nav className="tabs" aria-label="Contenus du cours">
         {tabs.map(item => <button key={item} className={`tab${tab === item ? ' active' : ''}`} onClick={() => setTab(item)}>{item}</button>)}
       </nav>
-      {tab === 'Résumé' && <LessonSummary courseId={id} content={content} token={session?.access_token} />}
+      {tab === 'Cours expliqué' && <LessonSummary courseId={id} content={content} token={session?.access_token} />}
       {tab === 'Questions-réponses' && (
         Array.isArray(content.qa) && content.qa.length
           ? content.qa.map((item, index) => <details key={index} className="surface qa-item"><summary>{item.q}</summary><p>{item.a}</p></details>)

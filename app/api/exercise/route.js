@@ -44,7 +44,7 @@ export async function POST(request) {
     let context = '';
     if (body.courseId) {
       const { data: course } = await sb.from('courses').select('title,content').eq('id', String(body.courseId)).maybeSingle();
-      if (course) context = `COURS « ${course.title} » (pour les notations et méthodes) :\n${String(course.content?.summary || '').slice(0, 7000)}\n\n`;
+      if (course) context = `COURS « ${course.title} » (pour les notations et méthodes) :\n${String(course.content?.summary || '').slice(0, 20000)}\n\n`;
     }
     const parts = [{ text: `${context}EXERCICE :\n${statement || '(voir l’image jointe)'}${attempt ? `\n\nTENTATIVE DE L’ÉLÈVE :\n${attempt}` : ''}` }];
     if (image) parts.push({ inline_data: { mime_type: image.mime, data: image.data } });

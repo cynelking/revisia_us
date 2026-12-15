@@ -5,7 +5,7 @@ import Icon from '@/components/Icon';
 import { getSupabase } from '@/lib/supabase';
 
 const PHASES = [
-  ['Lecture active du résumé', 'book'],
+  ['Lecture active du cours expliqué', 'book'],
   ['Flashcards et répétition espacée', 'cards'],
   ['Quiz et correction des erreurs', 'quiz']
 ];

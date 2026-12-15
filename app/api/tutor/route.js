@@ -25,7 +25,7 @@ export async function POST(request){
       const {data:c}=await sb.from('courses').select('title,content').eq('id',String(body.courseId)).maybeSingle();
       if(c){
         const qa=(c.content?.qa||[]).slice(0,15).map(x=>`Q: ${x.q}\nR: ${x.a}`).join('\n').slice(0,6000);
-        context=`COURS « ${c.title} »\n${String(c.content?.summary||'').slice(0,9000)}\n\nQUESTIONS-RÉPONSES :\n${qa}\n\n`;
+        context=`COURS « ${c.title} »\n${String(c.content?.summary||'').slice(0,40000)}\n\nQUESTIONS-RÉPONSES :\n${qa}\n\n`;
       }
     }
     const prompt=context?`${context}Réponds uniquement à partir de ce cours ; si l’information n’y figure pas, dis-le clairement.\nQUESTION : ${question}`:question;

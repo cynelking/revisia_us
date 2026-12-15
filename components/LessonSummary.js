@@ -46,7 +46,7 @@ function Check({ item, index, onDone }) {
   );
 }
 
-// Résumé découpé en parties, chacune suivie d’un petit questionnaire (QCM + question ouverte) avec réponses.
+// Cours expliqué découpé en parties, chacune suivie d’un petit questionnaire (QCM + question ouverte) avec réponses.
 export default function LessonSummary({ courseId, content, token }) {
   const sections = splitSections(content.summary || '');
   const stored = Array.isArray(content.section_checks) && content.section_checks.length === sections.length ? content.section_checks : null;
@@ -76,7 +76,7 @@ export default function LessonSummary({ courseId, content, token }) {
     } catch {}
   }, [answered, checks, courseId]);
 
-  if (!sections.length) return <div className="surface panel"><p className="muted">Aucun résumé disponible.</p></div>;
+  if (!sections.length) return <div className="surface panel"><p className="muted">Aucun contenu disponible.</p></div>;
   return (
     <div className="lesson">
       {sections.map((s, i) => {

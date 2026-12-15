@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { splitSections } from '@/lib/sections';
 import Icon from '@/components/Icon';
 
-const ICONS = { 'Résumé': 'book', 'Questions-réponses': 'help', Flashcards: 'cards', Quiz: 'quiz', Test: 'timer' };
+const ICONS = { 'Cours expliqué': 'book', 'Questions-réponses': 'help', Flashcards: 'cards', Quiz: 'quiz', Test: 'timer' };
 
-// Plan du cours : parties du résumé (validées au fil des questionnaires), puis les autres outils du cours.
+// Plan du cours : parties du cours (validées au fil des questionnaires), puis les autres outils du cours.
 export default function CourseOutline({ courseId, title, summary, tabs, tab, onTab }) {
   const sections = splitSections(summary || '');
   const [done, setDone] = useState([]);
@@ -25,7 +25,7 @@ export default function CourseOutline({ courseId, title, summary, tabs, tab, onT
     return () => window.removeEventListener('lesson-progress', read);
   }, [courseId]);
 
-  const go = i => { onTab('Résumé'); setTimeout(() => document.getElementById(`section-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
+  const go = i => { onTab('Cours expliqué'); setTimeout(() => document.getElementById(`section-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
   const shown = all ? sections : sections.slice(0, 5);
   const validated = done.filter(i => i < sections.length).length;
   const pct = sections.length ? Math.round((validated / sections.length) * 100) : 0;
@@ -37,8 +37,8 @@ export default function CourseOutline({ courseId, title, summary, tabs, tab, onT
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Parties validées"><i style={{ width: `${pct}%` }} /></div>
       <small className="muted">{validated}/{sections.length} parties validées</small>
 
-      <button type="button" className={`outline-group${tab === 'Résumé' ? ' active' : ''}`} onClick={() => { onTab('Résumé'); setOpen(o => !o); }}>
-        <span className="group-icon"><Icon name="book" size={18} /></span><div><b>Résumé</b><small>{sections.length} partie{sections.length > 1 ? 's' : ''}</small></div><Icon name={open ? 'chevUp' : 'chevDown'} size={16} />
+      <button type="button" className={`outline-group${tab === 'Cours expliqué' ? ' active' : ''}`} onClick={() => { onTab('Cours expliqué'); setOpen(o => !o); }}>
+        <span className="group-icon"><Icon name="book" size={18} /></span><div><b>Cours expliqué</b><small>{sections.length} partie{sections.length > 1 ? 's' : ''}</small></div><Icon name={open ? 'chevUp' : 'chevDown'} size={16} />
       </button>
       {open && (
         <div className="outline-steps">
@@ -50,7 +50,7 @@ export default function CourseOutline({ courseId, title, summary, tabs, tab, onT
           {sections.length > 5 && <button type="button" className="outline-more" onClick={() => setAll(a => !a)}>{all ? 'Réduire' : `Voir les ${sections.length} parties`}</button>}
         </div>
       )}
-      {tabs.filter(t => t !== 'Résumé').map(t => (
+      {tabs.filter(t => t !== 'Cours expliqué').map(t => (
         <button type="button" key={t} className={`outline-group${tab === t ? ' active' : ''}`} onClick={() => onTab(t)}>
           <span className="group-icon"><Icon name={ICONS[t] || 'book'} size={18} /></span><div><b>{t}</b></div>
         </button>

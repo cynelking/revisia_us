@@ -9,16 +9,26 @@ import { activePlan as resolvePlan, FREE_IMPORTS_PER_MONTH } from '@/lib/access'
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
-const SYSTEM_PROMPT = `Tu es un assistant pédagogique rigoureux. Analyse uniquement le contenu du cours transmis et réponds avec un JSON valide, sans Markdown autour.
+const COURSE_PROMPT = `Tu es un professeur qui explique un cours en entier à un étudiant. Tu reçois un support de cours et tu réponds avec un JSON valide, sans Markdown autour :
+{"title": "Titre court du cours", "summary": "Le cours expliqué en entier, au format Markdown"}
+
+Le champ "summary" n'est PAS un résumé : c'est une explication complète du document. Règles :
+- Ne simplifie pas et ne raccourcis pas : traite TOUS les contenus du document, dans l'ordre, sans en sauter aucun (chapitres, parties, définitions, théorèmes, formules, lois, dates, noms, exemples, schémas, tableaux, exercices résolus). Si le document en contient, reprends chaque chiffre, formule et terme technique exactement.
+- Découpe en parties avec des titres Markdown (## Titre de la partie), qui suivent le plan du document. Une partie par grande notion ou section.
+- Dans chaque partie, explique : ce que dit le document, le sens de chaque notion (définition claire, mots techniques expliqués), le raisonnement ou la démonstration étape par étape, le pourquoi, puis un exemple ou un cas d'application tiré du document (ou, s'il n'y en a pas, un exemple court clairement signalé « Exemple ajouté pour comprendre »).
+- Utilise des listes (- ) pour les énumérations et **gras** pour les termes clés. Écris les formules en texte lisible.
+- Garde le niveau de détail du document : un passage détaillé reste détaillé. Mieux vaut trop expliquer que trop peu.
+- N'invente aucun fait absent du document. Si une partie est illisible ou incomplète, signale-le explicitement dans la partie concernée.
+- Rédige dans la langue dominante du cours.`;
+
+const EXERCISES_PROMPT = `Tu es un assistant pédagogique rigoureux. Analyse uniquement le contenu du cours transmis et réponds avec un JSON valide, sans Markdown autour.
 Structure obligatoire :
 {
- "title": "Titre court du cours",
- "summary": "Résumé structuré en texte simple avec titres Markdown et listes",
  "qa": [{"q":"Question","a":"Réponse"}],
  "flashcards": [{"front":"Recto","back":"Verso"}],
  "questions": [{"type":"mcq|tf|short","q":"Question","options":["option 1","option 2","option 3","option 4"],"answer":"Réponse exacte","explanation":"Explication pédagogique"}]
 }
-Produis 10 à 15 questions-réponses, 10 à 20 flashcards et 15 à 25 questions variées (QCM, vrai/faux, réponse courte). Les QCM ont exactement quatre options. Pour vrai/faux, la réponse est exactement "Vrai" ou "Faux". N'invente pas de faits absents du document. Si le document est incomplet, signale-le dans le résumé. Rédige dans la langue dominante du cours.`;
+Produis 10 à 15 questions-réponses, 10 à 20 flashcards et 15 à 25 questions variées (QCM, vrai/faux, réponse courte). Les questions doivent couvrir l'ensemble du cours, pas seulement le début. Les QCM ont exactement quatre options. Pour vrai/faux, la réponse est exactement "Vrai" ou "Faux". N'invente pas de faits absents du document. Rédige dans la langue dominante du cours.`;
 
 function xmlText(xml) {
   return xml
@@ -108,9 +118,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Format non pris en charge. Formats acceptés : PDF, DOCX, PPTX, JPG, PNG, GIF et WEBP.' }, { status: 415 });
     }
 
-    content.push({ text: 'Analyse ce support de cours et génère les données pédagogiques demandées.' });
-    const generated = await gemini(content, SYSTEM_PROMPT, 12000, { timeoutMs: 280000 });
-    if (!generated.summary || !Array.isArray(generated.questions) || !generated.questions.length) {
+    // Deux appels en parallèle : le cours expliqué en entier (long) et les outils de révision.
+    const courseParts = [...content, { text: 'Explique ce support de cours en entier, partie par partie, sans rien omettre.' }];
+    const exerciseParts = [...content, { text: 'Génère les questions-réponses, flashcards et questions de ce support de cours.' }];
+    const [course, exercises] = await Promise.all([
+      gemini(courseParts, COURSE_PROMPT, 60000, { timeoutMs: 280000, attemptMs: 120000 }),
+      gemini(exerciseParts, EXERCISES_PROMPT, 12000, { timeoutMs: 280000, attemptMs: 90000 })
+    ]);
+    const generated = { ...exercises, title: course.title, summary: String(course.summary || ''), summary_mode: 'detailed' };
+    if (!generated.summary.trim() || !Array.isArray(generated.questions) || !generated.questions.length) {
       throw new Error('Le contenu généré est incomplet. Réessayez avec un document plus lisible.');
     }
 

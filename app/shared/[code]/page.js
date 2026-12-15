@@ -45,7 +45,7 @@ export default function SharedCoursePage() {
       </section>
       <section className="surface panel content-card">
         <h2>Aperçu</h2>
-        <p className="share-preview">{String(c.summary || 'Aucun résumé.').slice(0, 1400)}{String(c.summary || '').length > 1400 ? '…' : ''}</p>
+        <p className="share-preview">{String(c.summary || 'Aucun contenu.').slice(0, 1400)}{String(c.summary || '').length > 1400 ? '…' : ''}</p>
       </section>
     </main>
   );
