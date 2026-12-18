@@ -1,7 +1,12 @@
 import './globals.css';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import ReferralCapture from '@/components/ReferralCapture';
 import AppNav from '@/components/AppNav';
 import GlobalTutor from '@/components/GlobalTutor';
 import AnnouncementBanner from '@/components/AnnouncementBanner';
+
+const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const display = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-display', display: 'swap', weight: ['600', '700', '800'] });
 
 export const metadata = {
   title: 'RévisIA — Apprendre et réviser avec l’IA',
@@ -13,7 +18,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: '#2563eb',
+  themeColor: '#5b4bff',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -21,8 +26,9 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="fr">
+    <html lang="fr" className={`${sans.variable} ${display.variable}`}>
       <body>
+        <ReferralCapture />
         <AnnouncementBanner />
         {children}
         <AppNav />

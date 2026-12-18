@@ -61,7 +61,8 @@ export default function AppNav() {
   if (!uid) return null;
   const active = href => path === href || (href !== '/' && path.startsWith(href));
   const badge = href => (href === '/review' && due > 0 ? <i className="nav-badge">{due > 99 ? '99+' : due}</i> : null);
-  const side = admin ? [...MAIN, ['/admin', 'Administration', 'shield']] : MAIN;
+  const SIDE = [...MAIN, ['/parrainage', 'Parrainage', 'gift']];
+  const side = admin ? [...SIDE, ['/admin', 'Administration', 'shield']] : SIDE;
   const tabs = [...MAIN, ...(admin ? [['/admin', 'Admin', 'shield']] : []), ACCOUNT];
   const name = profile?.display_name || session.user.user_metadata?.full_name || (session.user.email || '').split('@')[0];
   const plan = profile?.plan || 'free';

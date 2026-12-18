@@ -146,3 +146,18 @@ Les prototypes interactifs disponibles dans cette archive comprennent notamment 
 - Tout le nouveau style est dans la dernière section de `app/globals.css` (« design sobre et professionnel ») ; elle remplace les couches précédentes sans les supprimer.
 - Navigation ramenée à 5 destinations (Accueil, Réviser, Organiser, Communauté, Offres) ; la page `/v2` existe toujours mais n'est plus dans le menu.
 - Barre d'onglets mobile fixe et plate.
+
+## Version 3.0 — Parrainage et design premium
+
+### Parrainage
+- Chaque compte a un **code** et un **lien** (`/?ref=CODE`) visibles dans l'onglet **Parrainage** (barre latérale ; sur mobile : Compte > Parrainage, ou la page Offres).
+- Quand un ami s'inscrit avec ce lien, il devient **filleul** (le code est mémorisé 30 jours, jusqu'à l'inscription).
+- Le parrain gagne **25 % de chaque paiement confirmé** de son filleul (abonnement, options, exports), pendant **3 mois à partir du premier paiement du filleul**. La commission est calculée par un déclencheur SQL au moment où la commande passe à « paid » : aucun changement dans le webhook AlphaPay, et un paiement ne peut pas être compté deux fois.
+- Le parrain demande un **retrait par mobile money** dès 1 000 FCFA ; l'équipe traite les demandes dans **Administration > Parrainage : gérer les retraits** (marquer payé ou refuser, ce qui remet les gains à disposition). Le versement lui-même est fait manuellement par vous.
+- **Installation :** exécutez `supabase/v3.0-parrainage.sql` dans Supabase > SQL Editor (une seule fois). Les comptes existants reçoivent un code automatiquement.
+- Les valeurs (25 %, 3 mois, 1 000 FCFA) sont dans `lib/referral.js` et dans le fichier SQL : modifiez-les aux deux endroits.
+
+### Design premium
+- Nouvelle couche de style en fin de `app/globals.css` (« design premium et moderne ») : dégradé indigo-violet, ombres douces, verre dépoli, barre latérale sombre sur ordinateur, barre d'onglets flottante sur mobile, mode sombre profond.
+- Polices **Inter** et **Plus Jakarta Sans** chargées avec `next/font` (téléchargées au build, hébergées avec l'application : aucune requête vers Google au moment de la visite).
+

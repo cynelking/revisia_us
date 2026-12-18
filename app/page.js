@@ -8,6 +8,7 @@ import OfflineList from '@/components/OfflineList';
 import { useRouter } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import { clearReferral, storedReferral } from '@/lib/referral';
 
 const MAX_UPLOAD_MB = Number(process.env.NEXT_PUBLIC_MAX_UPLOAD_MB) || 45;
 
@@ -21,6 +22,8 @@ function Auth() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState('login');
+  const [invite, setInvite] = useState('');
+  useEffect(() => { setInvite(storedReferral()); }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -29,9 +32,10 @@ function Auth() {
     try {
       const client = getSupabase();
       const result = mode === 'signup'
-        ? await client.auth.signUp({ email: email.trim(), password })
+        ? await client.auth.signUp({ email: email.trim(), password, options: { data: invite ? { referral_code: invite } : {} } })
         : await client.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error) throw result.error;
+      if (mode === 'signup') clearReferral();
       if (mode === 'signup' && !result.data.session) {
         setMessage('Compte créé. Consultez votre boîte mail pour confirmer votre adresse.');
       }
@@ -48,6 +52,7 @@ function Auth() {
         <Brand />
         <h1>{mode === 'login' ? <>Bon <mark className="hl">retour</mark>.</> : <>Créer votre <mark className="hl">compte</mark>.</>}</h1>
         <p>Centralisez vos cours et transformez-les en outils de révision personnalisés.</p>
+        {mode === 'signup' && invite && <p className="notice success" role="status">Invitation d’un ami appliquée (code {invite}).</p>}
         <form onSubmit={submit}>
           <div className="field">
             <label htmlFor="email">Adresse e-mail</label>

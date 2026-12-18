@@ -101,6 +101,7 @@ export default function AdminPage() {
           <button key={id} className={`tab${tab === id ? ' active' : ''}`} onClick={() => { setTab(id); setMsg(''); }}>{label}</button>
         ))}
       </nav>
+      <p><Link href="/admin/parrainage" className="btn secondary small">Parrainage : gérer les retraits</Link></p>
       {msg && <p className="notice success" role="status">{msg}</p>}
 
       {tab === 'overview' && (
